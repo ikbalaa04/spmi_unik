@@ -1,210 +1,48 @@
-@extends('template.BaseView')
+@extends('template.BaseView', ['title' => $label . ' · ' . $p->name])
+
+@include('penilaian.partials.styles')
+
 @section('content')
-    <div class="row">
-        <div class="col">
-            <div class=py-4>
-                <div class="card">
-                    <div class="card-body">
-                        <h4 class="card-title">Informasi</h4>
-                        <div class="alert alert-secondary" role="alert">
-                            @if ($target === null)
-                                Target pencapaian untuk <b>{{ $label }}</b> belum ditetapkan.
-                            @elseif ($avg === null)
-                                Target pencapaian untuk <b>{{ $label }}</b> adalah {{ $target }}. Belum ada elemen penilaian.
-                            @else
-                                Target pencapaian untuk <b>{{ $label }}</b> adalah {{ $target }}.
-                                Nilai minimum rata-rata per elemen adalah {{ round($avg, 2) }}.
-                            @endif
-                        </div>
-                    </div>
-                </div>
-                <hr>
-                <div class="card shadow mb-4">
-                    <div class="card-header py-3">
-                        <h6 class="m-0 font-weight-bold text-primary">Matrik Penilain {{ $p->name }}</h6>
-                    </div>
-                    <div class="card-body">
-                        @if (session()->has('pesan'))
-                            {!! session()->get('pesan') !!}
-                        @endif
-                        {{-- @foreach ($alert as $i)
-                            <div class="alert alert-warning alert-dismissible fade show" role="alert">
-                                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                                    <span aria-hidden="true">&times;</span>
-                                </button>
-                                Tinggkatkan Kualitas pada <b>{{ optional($i->l1)->name }}</b> {!! optional($i->indikator)->dec !!} <a
-                                    href="{{ url('element/unggah-berkas/' . $i->id) }}" target="_blank">Klik disini
-                                    !!!</a>
-                            </div>
-                        @endforeach --}}
-                        <div class="table-responsive">
-                            <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
-                                <thead>
-                                    <tr>
-                                        <th>No.</th>
-                                        <th>Element</th>
-                                        <th width="70px">Score</th>
-                                        <th width="70px">Bobot</th>
-                                        <th width="70px">Score x Bobot</th>
-                                        <th>Syarat Perlu Akreditasi</th>
-                                        <th>Syarat Peringkat Unggul</th>
-                                        <th>Syarat Peringkat Baik</th>
-                                        <th>Kondisi</th>
-                                    </tr>
-                                </thead>
-                                <tfoot>
-                                    <tr>
-                                        <th>No.</th>
-                                        <th>Element</th>
-                                        <th width="70px">Score</th>
-                                        <th width="70px">Bobot</th>
-                                        <th width="70px">Score x Bobot</th>
-                                        <th>Syarat Perlu Akreditasi</th>
-                                        <th>Syarat Peringkat Unggul</th>
-                                        <th>Syarat Peringkat Baik</th>
-                                        <th>Kondisi</th>
-                                    </tr>
-                                </tfoot>
-                                <tbody>
-                                    <?php $no = 1; ?>
-                                    @foreach ($e as $i)
-                                        <tr>
-                                            <td>{{ $no }}</td>
-                                            @if (($i->l2_id == 0) & ($i->l3_id == 0) & ($i->l4_id == 0))
-                                                <td>
-                                                    <b>{{ optional($i->l1)->name }}</b><br>
-                                                </td>
-                                            @elseif($i->l3_id == 0 & $i->l4_id == 0)
-                                                <td>
-                                                    <b>{{ optional($i->l1)->name }}</b><br>
-                                                    {{ optional($i->l2)->name }}<br>
-                                                </td>
-                                            @elseif($i->l4_id == 0)
-                                                <td>
-                                                    <b>{{ optional($i->l1)->name }}</b><br>
-                                                    {{ optional($i->l2)->name }}<br>
-                                                    {{ optional($i->l3)->name }}<br>
-                                                </td>
-                                            @else()
-                                                <td>
-                                                    <b>{{ optional($i->l1)->name }}</b><br>
-                                                    {{ optional($i->l2)->name }}<br>
-                                                    {{ optional($i->l3)->name }}<br>
-                                                    {{ optional($i->l4)->name }}<br>
-                                                </td>
-                                            @endif
+    <div class="assessment-page">
+        <nav class="assessment-breadcrumb" aria-label="Lokasi halaman">
+            <a href="{{ route('dashboard') }}">Dashboard</a>
+            <span aria-hidden="true">/</span>
+            <a href="{{ route('prodi.show', $p->kode) }}">{{ $p->name }}</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Rincian butir</span>
+        </nav>
 
-                                            <td>{{ $i->score_berkas }}</td>
-                                            <td>{{ $i->bobot }}</td>
-
-                                            @if ($i->score_hitung > 10)
-                                                <td>{{ $i->score_hitung }}</td>
-                                            @elseif($i->score_hitung > 1)
-                                                <td>{{ ltrim($i->score_hitung, 0) }}</td>
-                                            @else
-                                                <td> {{ $i->score_hitung }}</td>
-                                            @endif
-
-                                            @if ($i->min_akreditasi > 0)
-                                                @if ($i->status_akreditasi == 'Y')
-                                                    <td>
-                                                        MIN = <b>{{ $i->min_akreditasi }}</b>
-                                                        <hr>
-                                                        <span class="badge badge-success">Terpenuhi</span>
-                                                    </td>
-                                                @else
-                                                    <td>
-                                                        MIN = <b>{{ $i->min_akreditasi }}</b>
-                                                        <hr>
-                                                        <span class="badge badge-danger">Tidak Terpenuhi</span>
-                                                    </td>
-                                                @endif
-                                            @else
-                                                <td></td>
-                                            @endif
-
-                                            @if ($i->min_unggul > 0)
-                                                @if ($i->status_unggul == 'Y')
-                                                    <td>
-                                                        MIN = <b>{{ $i->min_unggul }}</b>
-                                                        <hr>
-                                                        <span class="badge badge-success">Terpenuhi</span>
-                                                    </td>
-                                                @else
-                                                    <td>
-                                                        MIN = <b>{{ $i->min_unggul }}</b>
-                                                        <hr>
-                                                        <span class="badge badge-danger">Tidak Terpenuhi</span>
-                                                    </td>
-                                                @endif
-                                            @else
-                                                <td></td>
-                                            @endif
-
-                                            @if ($i->min_baik > 0)
-                                                @if ($i->status_baik == 'Y')
-                                                    <td>
-                                                        MIN = <b>{{ $i->min_baik }}</b>
-                                                        <hr>
-                                                        <span class="badge badge-success">Terpenuhi</span>
-                                                    </td>
-                                                @else
-                                                    <td>
-                                                        MIN = <b>{{ $i->min_baik }}</b>
-                                                        <hr>
-                                                        <span class="badge badge-danger">Tidak Terpenuhi</span>
-                                                    </td>
-                                                @endif
-                                            @else
-                                                <td></td>
-                                            @endif
-
-                                            @if ($avg === null)
-                                                <td><span class="text-muted">—</span></td>
-                                            @elseif ($i->score_hitung >= $avg)
-                                                <td>
-                                                    <span class="badge badge-info">Nilai Minimal Terpenuhi</span>
-                                                </td>
-                                            @else
-                                                <td>
-                                                    <span class="badge badge-danger">Perlu dilakukan peningkatan</span>
-                                                    <button type="button" class="btn btn-warning btn-sm" data-toggle="modal"
-                                                        data-target="#modelKet{{ $i->id }}">
-                                                        Cek Ketentuan
-                                                    </button>
-                                                </td>
-                                            @endif
-                                        </tr>
-                                        <?php $no++; ?>
-                                        <div class="modal fade" id="modelKet{{ $i->id }}" tabindex="-1"
-                                            role="dialog" aria-labelledby="modelTitleId" aria-hidden="true">
-                                            <div class="modal-dialog" role="document">
-                                                <div class="modal-content">
-                                                    <div class="modal-header">
-                                                        <h5 class="modal-title">Ketentuan</h5>
-                                                        <button type="button" class="close" data-dismiss="modal"
-                                                            aria-label="Close">
-                                                            <span aria-hidden="true">&times;</span>
-                                                        </button>
-                                                    </div>
-                                                    <div class="modal-body">
-                                                        {!! optional($i->indikator)->dec !!}
-                                                    </div>
-                                                    <div class="modal-footer">
-                                                        <a href="{{ url('element/unggah-berkas/' . $i->id) }}"
-                                                            class="btn btn-primary">Unggah Berkas</a>
-                                                        <button type="button" class="btn btn-secondary"
-                                                            data-dismiss="modal">Close</button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
+        <header class="assessment-heading">
+            <div>
+                <h1>{{ $label }}</h1>
+                <p>{{ $p->name }} <span aria-hidden="true">·</span> {{ $p->kode }}</p>
             </div>
-        </div>
-    @endsection
+        </header>
+
+        <dl class="assessment-metrics" aria-label="Ringkasan butir penilaian">
+            <div class="assessment-metric assessment-metric-primary">
+                <dt>Target pencapaian</dt>
+                <dd>
+                    {{ $target === null ? '—' : number_format($target, 2, ',', '.') }}
+                    @if ($target === null)
+                        <small class="assessment-metric-note">Target pencapaian belum ditetapkan</small>
+                    @endif
+                </dd>
+            </div>
+            <div class="assessment-metric">
+                <dt>Nilai minimum rata-rata per elemen</dt>
+                <dd>{{ $avg === null ? '—' : number_format($avg, 2, ',', '.') }}</dd>
+            </div>
+            <div class="assessment-metric">
+                <dt>Elemen penilaian</dt>
+                <dd>{{ number_format($e->count(), 0, ',', '.') }}</dd>
+            </div>
+        </dl>
+
+        @include('penilaian.partials.matrix', ['publicView' => false, 'criterionView' => true])
+    </div>
+@endsection
+
+@section('script')
+    @include('penilaian.partials.matrix-script')
+@endsection

@@ -48,6 +48,7 @@
         rel="stylesheet">
 
 
+    @stack('styles')
 </head>
 
 <body>
