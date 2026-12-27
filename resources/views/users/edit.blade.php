@@ -18,13 +18,11 @@
                         <div class="form-group">
                             <label for="">Role</label>
                             <select class="form-control" name="role">
-                                <option value="Admin">Admin</option>
-                                <option value="Ketua LPM">Ketua LPM</option>
-                                <option value="Ketua Program Studi">Ketua Program Studi</option>
-                                <option value="Dosen">Dosen</option>
-                                <option value="UPPS">UPPS</option>
-                                <option value="Mahasiswa">Mahasiswa</option>
-                                <option value="Alumni">Alumni</option>
+                                @foreach (\App\User::ROLES as $role)
+                                    <option value="{{ $role }}" {{ old('role', $i->role) === $role ? 'selected' : '' }}>
+                                        {{ $role }}
+                                    </option>
+                                @endforeach
                             </select>
                         </div>
 
@@ -36,7 +34,8 @@
 
                         <div class="form-group">
                             <label for="">Password</label>
-                            <input type="text" name="password" class="form-control" aria-describedby="helpId" required>
+                            <input type="password" name="password" class="form-control" autocomplete="new-password" maxlength="72">
+                            <small class="form-text text-muted">Isi jika ingin mengubah kata sandi.</small>
                         </div>
                         <div class="form-group">
                             <button class="btn-primary btn-sm" type="submit">Simpan</button>

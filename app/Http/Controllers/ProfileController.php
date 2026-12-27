@@ -9,6 +9,11 @@ use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
+    public function show(Request $request)
+    {
+        return $request->user();
+    }
+
     public function edit()
     {
         return view('profile.edit', [

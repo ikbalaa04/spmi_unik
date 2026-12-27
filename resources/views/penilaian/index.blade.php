@@ -44,7 +44,7 @@
                 <div class="card">
                     <div class="card-body">
                         <h4 class="card-title">Diagram Pencapaian</h4>
-                        @if (!$target['l1'])
+                        @if ($chart->whereNotNull('target')->isEmpty())
                             <div class="alert alert-primary" role="alert">
                                 Program Studi {{ $p->name }} belum memiliki target pencapaian, silahkan buat target
                                 pencapaian untuk menampilkan diagram
@@ -68,7 +68,7 @@
                                 <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                                     <span aria-hidden="true">&times;</span>
                                 </button>
-                                Tinggkatkan Kualitas pada <b>{{ $i->l1->name }}</b> {!! $i->indikator->dec !!} <a
+                                Tinggkatkan Kualitas pada <b>{{ optional($i->l1)->name }}</b> {!! optional($i->indikator)->dec !!} <a
                                     href="{{ url('element/unggah-berkas/' . $i->id) }}" target="_blank">Klik disini
                                     !!!</a>
                             </div>
@@ -108,29 +108,29 @@
                                             <td>{{ $no }}</td>
                                             @if (($i->l2_id == 0) & ($i->l3_id == 0) & ($i->l4_id == 0))
                                                 <td>
-                                                    <b>{{ $i->l1->name }}</b><br>
-                                                    {!! $i->indikator->dec !!}
+                                                    <b>{{ optional($i->l1)->name }}</b><br>
+                                                    {!! optional($i->indikator)->dec !!}
                                                 </td>
                                             @elseif($i->l3_id == 0 & $i->l4_id == 0)
                                                 <td>
-                                                    <b>{{ $i->l1->name }}</b><br>
-                                                    {{ $i->l2->name }}<br>
-                                                    {!! $i->indikator->dec !!}
+                                                    <b>{{ optional($i->l1)->name }}</b><br>
+                                                    {{ optional($i->l2)->name }}<br>
+                                                    {!! optional($i->indikator)->dec !!}
                                                 </td>
                                             @elseif($i->l4_id == 0)
                                                 <td>
-                                                    <b>{{ $i->l1->name }}</b><br>
-                                                    {{ $i->l2->name }}<br>
-                                                    {{ $i->l3->name }}<br>
-                                                    {!! $i->indikator->dec !!}
+                                                    <b>{{ optional($i->l1)->name }}</b><br>
+                                                    {{ optional($i->l2)->name }}<br>
+                                                    {{ optional($i->l3)->name }}<br>
+                                                    {!! optional($i->indikator)->dec !!}
                                                 </td>
                                             @else()
                                                 <td>
-                                                    <b>{{ $i->l1->name }}</b><br>
-                                                    {{ $i->l2->name }}<br>
-                                                    {{ $i->l3->name }}<br>
-                                                    {{ $i->l4->name }}<br>
-                                                    {!! $i->indikator->dec !!}
+                                                    <b>{{ optional($i->l1)->name }}</b><br>
+                                                    {{ optional($i->l2)->name }}<br>
+                                                    {{ optional($i->l3)->name }}<br>
+                                                    {{ optional($i->l4)->name }}<br>
+                                                    {!! optional($i->indikator)->dec !!}
                                                 </td>
                                             @endif
                                             <td>
@@ -215,7 +215,7 @@
             </div>
         </div>
     @endsection
-    @if (!$target['l1'])
+    @if ($chart->whereNotNull('target')->isEmpty())
         <script>
             console.log("Data Tidak Ditemukan !")
         </script>
@@ -226,35 +226,16 @@
                 const options = {
                     type: 'radar',
                     data: {
-                        labels: ["A. Kondisi Eksternal", "B. Profil Unit Pengelola Program Studi",
-                            "C.1. Visi, Misi, Tujuan dan Strategi", "C.2. Tata Pamong, Tata Kelola dan Kerjasama",
-                            "C.3. Mahasiswa", "C.4. Sumber Daya Manusia", "C.5. Keuangan, Sarana dan Prasarana",
-                            "C.6. Pendidikan", "C.7. Penelitian", "C.8. Pengabdian kepada Masyarakat",
-                            "C.9. Luaran dan Capaian Tridharma", "D. Analisis dan Penetapan Program Pengembangan"
-                        ],
+                        labels: @json($chart->pluck('label')),
                         datasets: [{
                                 label: "Target Program Studi",
                                 backgroundColor: "rgba(200,0,0,0.2)",
-                                data: [<?= $target['l1']->value ?>, <?= $target['l2']->value ?>,
-                                    <?= $target['l3']->value ?>,
-                                    <?= $target['l4']->value ?>, <?= $target['l5']->value ?>,
-                                    <?= $target['l6']->value ?>,
-                                    <?= $target['l7']->value ?>, <?= $target['l8']->value ?>,
-                                    <?= $target['l9']->value ?>,
-                                    <?= $target['l10']->value ?>, <?= $target['l11']->value ?>,
-                                    <?= $target['l12']->value ?>
-                                ]
+                                data: @json($chart->pluck('target'))
                             },
                             {
                                 label: "Nilai Tercapai",
                                 backgroundColor: "rgba(0,0,200,0.2)",
-                                data: [<?= $pencapaian['l1'] ?>, <?= $pencapaian['l2'] ?>,
-                                    <?= $pencapaian['l3'] ?>, <?= $pencapaian['l4'] ?>,
-                                    <?= $pencapaian['l5'] ?>, <?= $pencapaian['l6'] ?>,
-                                    <?= $pencapaian['l7'] ?>, <?= $pencapaian['l8'] ?>,
-                                    <?= $pencapaian['l9'] ?>, <?= $pencapaian['l10'] ?>,
-                                    <?= $pencapaian['l11'] ?>, <?= $pencapaian['l12'] ?>
-                                ]
+                                data: @json($chart->pluck('score'))
                             }
                         ]
                     },
@@ -285,7 +266,7 @@
                             }
 
                             const clickedLabel = chart.scales.r._pointLabels[index];
-                            var URL = document.URL + "/" + clickedLabel;
+                            var URL = window.location.pathname + "/" + encodeURIComponent(clickedLabel);
                             window.open(URL);
                             console.log(clickedLabel)
                         }

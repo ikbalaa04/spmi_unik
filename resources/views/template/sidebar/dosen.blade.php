@@ -39,7 +39,9 @@
         <div id="prodi" class="collapse" aria-labelledby="heading1" data-parent="#accordionSidebar">
             <div class="bg-white py-2 collapse-inner rounded">
                 @foreach ($data['p'] as $pr)
-                    <a class="collapse-item" href="{{ route($pr->kode) }}">{{ $pr->name }}</a>
+                    @can('view-prodi', $pr)
+                    <a class="collapse-item" href="{{ route('prodi.show', $pr->kode) }}">{{ $pr->name }}</a>
+                    @endcan
                 @endforeach
             </div>
         </div>
@@ -53,7 +55,9 @@
         <div id="element" class="collapse" aria-labelledby="heading1" data-parent="#accordionSidebar">
             <div class="bg-white py-2 collapse-inner rounded">
                 @foreach ($data['p'] as $pr)
-                    <a class="collapse-item" href="{{ route('element-' . $pr->kode) }}">{{ $pr->name }}</a>
+                    @can('view-prodi', $pr)
+                    <a class="collapse-item" href="{{ route('element.show', $pr->kode) }}">{{ $pr->name }}</a>
+                    @endcan
                 @endforeach
             </div>
         </div>

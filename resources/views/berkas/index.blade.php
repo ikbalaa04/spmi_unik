@@ -28,10 +28,10 @@
                                 @foreach ($berkas as $i)
                                     <tr>
                                         <td>
-                                            {{ $i->l1->name }}<br />
-                                            {{ $i->l2->name }}<br />
-                                            {{ $i->l3->name }}<br />
-                                            {{ $i->l4->name }}
+                                            {{ optional($i->l1)->name }}<br />
+                                            {{ optional($i->l2)->name }}<br />
+                                            {{ optional($i->l3)->name }}<br />
+                                            {{ optional($i->l4)->name }}
                                         </td>
                                         <td><a href="{{ url('berkas/' . $i->id) }}"
                                                 class="btn btn-info btn-sm">{{ $i->file_name }}</a>

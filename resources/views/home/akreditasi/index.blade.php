@@ -1,4 +1,4 @@
-@extends('template.HomeView', ['title' => 'Akreditasi Program Studi'])
+@extends('template.HomeView', ['title' => 'Akreditasi Institusi dan Program Studi'])
 
 @section('content')
     <main id="main">
@@ -6,9 +6,9 @@
             <div class="container">
                 <div class="accreditation-heading">
                     <span>Informasi Mutu</span>
-                    <h1>Akreditasi Program Studi</h1>
+                    <h1>Akreditasi Institusi dan Program Studi</h1>
                     <p>
-                        Informasi peringkat, surat keputusan, dan sertifikat akreditasi program studi
+                        Informasi peringkat, surat keputusan, dan sertifikat akreditasi institusi dan program studi
                         {{ $siteSettings['campus_name'] }}.
                     </p>
                 </div>
@@ -17,9 +17,9 @@
                     <div class="accreditation-table-header">
                         <div>
                             <h2>Daftar Akreditasi</h2>
-                            <p>Gunakan kolom pencarian untuk menemukan program studi.</p>
+                            <p>Gunakan kolom pencarian untuk menemukan institusi atau program studi.</p>
                         </div>
-                        <span>{{ $akreditasis->count() }} Program Studi</span>
+                        <span>{{ $akreditasis->count() + ($institution ? 1 : 0) }} data</span>
                     </div>
 
                     <div class="table-responsive">
@@ -28,7 +28,7 @@
                                 <tr>
                                     <th>No.</th>
                                     <th>Kode Prodi</th>
-                                    <th>Nama Program Studi</th>
+                                    <th>Institusi / Program Studi</th>
                                     <th>Fakultas</th>
                                     <th>Akreditasi</th>
                                     <th>Download Sertifikat</th>
@@ -37,9 +37,36 @@
                                 </tr>
                             </thead>
                             <tbody>
+                                @if ($institution)
+                                    <tr>
+                                        <td>1</td>
+                                        <td>—</td>
+                                        <td>
+                                            <span class="accreditation-program-name">{{ $institution->nama_institusi }}</span>
+                                            <small>Institusi</small>
+                                        </td>
+                                        <td>—</td>
+                                        <td><span class="accreditation-rank">{{ $institution->peringkat }}</span></td>
+                                        <td>
+                                            @if ($institution->sertifikat_url)
+                                                <a href="{{ $institution->sertifikat_url }}" target="_blank"
+                                                    rel="noopener noreferrer" class="accreditation-download">
+                                                    <i class="bi bi-download"></i>
+                                                    Download Sertifikat
+                                                </a>
+                                            @else
+                                                <span class="accreditation-unavailable">Belum tersedia</span>
+                                            @endif
+                                        </td>
+                                        <td>{{ $institution->nomor_sk }}</td>
+                                        <td data-order="{{ $institution->tanggal_akreditasi->format('Y-m-d') }}">
+                                            {{ $institution->tanggal_akreditasi->format('d-m-Y') }}
+                                        </td>
+                                    </tr>
+                                @endif
                                 @foreach ($akreditasis as $akreditasi)
                                     <tr>
-                                        <td>{{ $loop->iteration }}</td>
+                                        <td>{{ $loop->iteration + ($institution ? 1 : 0) }}</td>
                                         <td><strong>{{ $akreditasi->prodi->kode }}</strong></td>
                                         <td>
                                             <span class="accreditation-program-name">
@@ -89,7 +116,7 @@
                     [10, 20, 50, 100, 'Semua']
                 ],
                 order: [
-                    [2, 'asc']
+                    [0, 'asc']
                 ],
                 columnDefs: [{
                     orderable: false,

@@ -8,13 +8,16 @@ use App\Indikator;
 use App\Prodi;
 use App\Score;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ElementController extends Controller
 {
-    public function index(Request $request)
+    public function index(Prodi $prodi)
     {
-        $kode = basename($request->path());
-        $prodi = Prodi::where('kode', $kode)->first();
+        $this->authorize('view-prodi', $prodi);
         $element = Element::where('prodi_id', $prodi->id)->get();
 
         return view('element.index', [
@@ -29,13 +32,23 @@ class ElementController extends Controller
     public function tambahElement(Request $request)
     {
         $selectedProdi = null;
-        $prodiReference = $request->query('prodi');
+        $data = $request->validate(['prodi' => 'nullable|string|max:255']);
+        $prodiReference = $data['prodi'] ?? null;
 
         if ($prodiReference) {
-            $selectedProdi = Prodi::with('jenjang')
-                ->where('kode', $prodiReference)
-                ->orWhere('id', $prodiReference)
-                ->first();
+            $query = Prodi::with('jenjang')->where('kode', $prodiReference);
+            if (ctype_digit($prodiReference)) {
+                $query->orWhere('id', $prodiReference);
+            }
+            $selectedProdi = $query->firstOrFail();
+        }
+
+        if ($selectedProdi) {
+            $this->authorize('manage-prodi', $selectedProdi);
+        } else {
+            abort_unless(Prodi::NotIn()->contains(function (Prodi $prodi) use ($request) {
+                return $request->user()->can('manage-prodi', $prodi);
+            }), 403);
         }
 
         return view('element.tambah', [
@@ -45,24 +58,31 @@ class ElementController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'prodi_id' => 'required|exists:prodis,id',
+        $request->validate(['prodi_id' => 'required|integer|exists:prodis,id']);
+        $prodi = Prodi::findOrFail($request->prodi_id);
+        $this->authorize('manage-prodi', $prodi);
+
+        $withinJenjang = function ($table) use ($prodi) {
+            return Rule::exists($table, 'id')->where('jenjang_id', $prodi->jenjang_id);
+        };
+        $validated = $request->validate([
             'l1_id' => 'required|array|min:1',
-            'l1_id.*' => 'required|integer|exists:l1_s,id',
+            'l1_id.*' => ['required', 'integer', $withinJenjang('l1_s')],
             'l2_id' => 'nullable|array',
+            'l2_id.*' => ['nullable', 'integer', $withinJenjang('l2_s')],
             'l3_id' => 'nullable|array',
+            'l3_id.*' => ['nullable', 'integer', $withinJenjang('l3_s')],
             'l4_id' => 'nullable|array',
-            'bobot' => 'required|numeric|min:0',
-            'ind_id' => 'required|exists:indikators,id',
+            'l4_id.*' => ['nullable', 'integer', $withinJenjang('l4_s')],
+            'bobot' => 'required|numeric|min:0|max:9.99',
+            'ind_id' => ['required', 'integer', $withinJenjang('indikators')],
         ]);
 
-        $prodi = Prodi::findOrFail($request->prodi_id);
         $row = [];
-
-        $l1 = array_values($request->input('l1_id', []));
-        $l2 = array_values($request->input('l2_id', []));
-        $l3 = array_values($request->input('l3_id', []));
-        $l4 = array_values($request->input('l4_id', []));
+        $l1 = array_values($validated['l1_id']);
+        $l2 = array_values($validated['l2_id'] ?? []);
+        $l3 = array_values($validated['l3_id'] ?? []);
+        $l4 = array_values($validated['l4_id'] ?? []);
         $count = max(count($l1), count($l2), count($l3), count($l4));
 
         for ($i = 0; $i < $count; $i++) {
@@ -87,12 +107,14 @@ class ElementController extends Controller
         </button>
         <strong>Element Berhasil Dibuat</strong>
     </div>');
-        return redirect()->route('element-' . $prodi->kode);
+        return redirect()->route('element.show', $prodi->kode);
 
     }
 
     public function unggahBerkas(Element $element)
     {
+        abort_unless($element->prodi, 404);
+        $this->authorize('manage-prodi', $element->prodi);
         return view('element.unggah-berkas', [
             'element' => $element,
             'score' => Score::where('indikator_id', $element->indikator_id)->get(),
@@ -102,96 +124,51 @@ class ElementController extends Controller
 
     public function storeBerkas(Request $request)
     {
-        $id = $request->element_id;
-        $element = Element::where('id', $id)->first();
+        $data = $request->validate([
+            'element_id' => 'required|integer|exists:elements,id',
+            'file' => Berkas::FILE_RULE,
+            'file_name' => 'required_with:file|nullable|string|max:255',
+            'dec' => 'nullable|string',
+            'score' => Berkas::SCORE_RULE,
+        ]);
+        $element = Element::findOrFail($data['element_id']);
+        abort_unless($element->prodi, 404);
+        $this->authorize('manage-prodi', $element->prodi);
+        $prodi = $element->prodi;
+        $filename = $request->hasFile('file') ? Berkas::storeFile($request->file('file')) : null;
 
-        if ($request->file('file')) {
-            $file = $request->file('file');
-            $md5 = md5($file->getClientOriginalName());
-            $ex = $file->getClientOriginalExtension();
-            $namefile = $md5 . "." . $ex;
+        try {
+            DB::transaction(function () use ($element, $data, $filename) {
+                $element = Element::lockForUpdate()->findOrFail($element->id);
 
-            Berkas::create([
-                'element_id' => $element->id,
-                'prodi_id' => $element->prodi_id,
-                'l1_id' => $element->l1_id,
-                'l2_id' => $element->l2_id,
-                'l3_id' => $element->l3_id,
-                'l4_id' => $element->l4_id,
-                'file_name' => $request->file_name,
-                'file' => $namefile,
-                'dec' => $request->dec,
-                'score' => floatval($request->score),
-            ]);
+                if (!$filename && $element->berkas()->exists()) {
+                    throw ValidationException::withMessages([
+                        'file' => 'Elemen ini sudah memiliki berkas. Unggah PDF baru atau edit nilai berkas yang ada.',
+                    ]);
+                }
 
-            $file->move('document', $namefile);
+                if ($filename) {
+                    $element->berkas()->create([
+                        'prodi_id' => $element->prodi_id,
+                        'l1_id' => $element->l1_id,
+                        'l2_id' => $element->l2_id,
+                        'l3_id' => $element->l3_id,
+                        'l4_id' => $element->l4_id,
+                        'file_name' => $data['file_name'],
+                        'file' => $filename,
+                        'dec' => $data['dec'] ?? null,
+                        'score' => $data['score'],
+                    ]);
+                }
 
-            $berkaslama = $element->count_berkas;
-            $count_berkas = $berkaslama + 1;
-
-            $b = Berkas::where('element_id', $element->id)->get();
-            $s = $b->sum("score");
-            $avg = $s / $count_berkas;
-
-            $element->update([
-                'score_berkas' => $avg,
-                'count_berkas' => $count_berkas,
-            ]);
-
-            $hasil_bobot = $element->score_berkas * $element->bobot;
-
-            $element->update([
-                'score_hitung' => $hasil_bobot,
-            ]);
-        } else {
-            $element->update([
-                'score_berkas' => floatval($request->score),
-            ]);
-
-            $scorexbobot = $element->score_berkas * $element->bobot;
-
-            $element->update([
-                'score_hitung' => $scorexbobot,
-            ]);
-        }
-
-        if ($element->min_akreditasi > 0) {
-            if ($element->score_hitung >= $element->min_akreditasi) {
-                $element->update([
-                    'status_akreditasi' => 'Y',
-                ]);
-            } else {
-                $element->update([
-                    'status_akreditasi' => 'N',
-                ]);
+                $element->recalculateScore($data['score']);
+            });
+        } catch (\Throwable $exception) {
+            if ($filename) {
+                Storage::disk('local')->delete('document/' . $filename);
             }
+            throw $exception;
         }
-
-        if ($element->min_unggul > 0) {
-            if ($element->score_hitung >= $element->min_unggul) {
-                $element->update([
-                    'status_unggul' => 'Y',
-                ]);
-            } else {
-                $element->update([
-                    'status_unggul' => 'N',
-                ]);
-            }
-        }
-
-        if ($element->min_baik > 0) {
-            if ($element->score_hitung >= $element->min_baik) {
-                $element->update([
-                    'status_baik' => 'Y',
-                ]);
-            } else {
-                $element->update([
-                    'status_baik' => 'N',
-                ]);
-            }
-        }
-
-        $prodi = Prodi::where('id', $element->prodi_id)->first();
 
         session()->flash('pesan', '<div class="alert alert-info alert-dismissible fade show" role="alert">
         <button type="button" class="close" data-dismiss="alert" aria-label="Close">
@@ -199,27 +176,26 @@ class ElementController extends Controller
         </button>
         <strong>Berkas berhasil di simpan</strong>
     </div>');
-        return redirect()->route('element-' . $prodi->kode);
+        return redirect()->route('element.show', $prodi->kode);
     }
 
     public function lihatBerkas(Element $element)
     {
-        $berkas = Berkas::where('element_id', $element->id)->get();
-        if ($berkas->count() > 1) {
-            $avg = round($berkas->sum('score') / $berkas->count(), 2);
-        } else {
-            $avg = $element->score_berkas;
-        }
+        abort_unless($element->prodi, 404);
+        $this->authorize('view-prodi', $element->prodi);
+        $berkas = $element->berkas()->get();
 
         return view('element.lihat-berkas', [
             'element' => $element,
             'berkas' => $berkas,
-            'avg' => $avg,
+            'avg' => $element->score_berkas,
         ]);
     }
 
     public function akreditas(Element $element)
     {
+        abort_unless($element->prodi, 404);
+        $this->authorize('manage-prodi', $element->prodi);
         return view('element.akreditas', [
             'element' => $element,
         ]);
@@ -227,41 +203,13 @@ class ElementController extends Controller
 
     public function putAkreditas(Element $element, Request $request)
     {
-        $request->validate([
-            'min' => 'required|numeric|min:0',
-        ]);
-
-        $prodi = Prodi::where('id', $element->prodi_id)->first();
-        if ($element->score_hitung >= floatval($request->min)) {
-            $keputusan = "Y";
-            $pesan = '<div class="alert alert-info alert-dismissible fade show" role="alert">
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-            </button>
-            <strong>Menurut ketentuan nilai sudah mencukupi untuk Terakreditasi</strong>
-        </div>';
-        } else {
-            $keputusan = "N";
-            $pesan = '<div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-            </button>
-            <strong>Menurut ketentuan nilai belum mencukupi untuk Terakreditasi</strong>
-        </div>';
-        }
-
-        $element->update([
-            'min_akreditasi' => floatval($request->min),
-            'status_akreditasi' => $keputusan,
-        ]);
-
-        session()->flash('pesan', $pesan);
-        return redirect()->route('element-' . $prodi->kode);
-
+        return $this->updateMinimum($element, $request, 'akreditasi', 'Terakreditasi');
     }
 
     public function unggul(Element $element)
     {
+        abort_unless($element->prodi, 404);
+        $this->authorize('manage-prodi', $element->prodi);
         return view('element.unggul', [
             'element' => $element,
         ]);
@@ -269,41 +217,13 @@ class ElementController extends Controller
 
     public function putUnggul(Element $element, Request $request)
     {
-        $request->validate([
-            'min' => 'required|numeric|min:0',
-        ]);
-
-        $prodi = Prodi::where('id', $element->prodi_id)->first();
-        if ($element->score_hitung >= floatval($request->min)) {
-            $keputusan = "Y";
-            $pesan = '<div class="alert alert-info alert-dismissible fade show" role="alert">
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-            </button>
-            <strong>Menurut ketentuan nilai sudah mencukupi untuk Peringkat Unggul</strong>
-        </div>';
-        } else {
-            $keputusan = "N";
-            $pesan = '<div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-            </button>
-            <strong>Menurut ketentuan nilai belum mencukupi untuk Peringkat Unggul</strong>
-        </div>';
-        }
-
-        $element->update([
-            'min_unggul' => floatval($request->min),
-            'status_unggul' => $keputusan,
-        ]);
-
-        session()->flash('pesan', $pesan);
-        return redirect()->route('element-' . $prodi->kode);
-
+        return $this->updateMinimum($element, $request, 'unggul', 'Peringkat Unggul');
     }
 
     public function baik(Element $element)
     {
+        abort_unless($element->prodi, 404);
+        $this->authorize('manage-prodi', $element->prodi);
         return view('element.baik', [
             'element' => $element,
         ]);
@@ -311,67 +231,48 @@ class ElementController extends Controller
 
     public function putBaik(Element $element, Request $request)
     {
-        $request->validate([
-            'min' => 'required|numeric|min:0',
-        ]);
-
-        $prodi = Prodi::where('id', $element->prodi_id)->first();
-        if ($element->score_hitung >= floatval($request->min)) {
-            $keputusan = "Y";
-            $pesan = '<div class="alert alert-info alert-dismissible fade show" role="alert">
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-            </button>
-            <strong>Menurut ketentuan nilai sudah mencukupi untuk Peringkat Baik Sekali</strong>
-        </div>';
-        } else {
-            $keputusan = "N";
-            $pesan = '<div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-            </button>
-            <strong>Menurut ketentuan nilai belum mencukupi untuk Peringkat Baik Sekali</strong>
-        </div>';
-        }
-
-        $element->update([
-            'min_baik' => floatval($request->min),
-            'status_baik' => $keputusan,
-        ]);
-
-        session()->flash('pesan', $pesan);
-        return redirect()->route('element-' . $prodi->kode);
-
+        return $this->updateMinimum($element, $request, 'baik', 'Peringkat Baik Sekali');
     }
 
     public function resetData(Element $element)
     {
-        $element->update([
-            'score_berkas' => 0,
-            'score_hitung' => 0,
-            'count_berkas' => 0,
-            'min_akreditasi' => 0,
-            'status_akreditasi' => "F",
-            'min_unggul' => 0,
-            'status_unggul' => "F",
-            'min_baik' => 0,
-            'status_baik' => "F",
-        ]);
+        abort_unless($element->prodi, 404);
+        $this->authorize('manage-prodi', $element->prodi);
+        $prodi = $element->prodi;
+        $files = DB::transaction(function () use ($element) {
+            $element = Element::lockForUpdate()->findOrFail($element->id);
+            $files = $element->berkas()->pluck('file');
+            $element->berkas()->delete();
+            $element->update([
+                'score_berkas' => 0,
+                'score_hitung' => 0,
+                'count_berkas' => 0,
+                'min_akreditasi' => 0,
+                'status_akreditasi' => "F",
+                'min_unggul' => 0,
+                'status_unggul' => "F",
+                'min_baik' => 0,
+                'status_baik' => "F",
+            ]);
 
-        Berkas::where('element_id', $element->id)->delete();
-
-        $prodi = Prodi::where('id', $element->prodi_id)->first();
+            return $files;
+        });
+        $files->each(function ($file) {
+            Berkas::deleteUnusedFile($file);
+        });
 
         session()->flash('pesan', '<div class="alert alert-info alert-dismissible fade show" role="alert">
         <button type="button" class="close" data-dismiss="alert" aria-label="Close">
             <span aria-hidden="true">&times;</span>
         </button>
         <strong>Data Berhasil Direset</strong></div>');
-        return redirect()->route('element-' . $prodi->kode);
+        return redirect()->route('element.show', $prodi->kode);
     }
 
     public function konfirHapus(Element $element)
     {
+        abort_unless($element->prodi, 404);
+        $this->authorize('manage-prodi', $element->prodi);
         return view('element.konfirmasi', [
             'element' => $element,
             'prodi' => Prodi::where('id', $element->prodi_id)->first(),
@@ -380,19 +281,33 @@ class ElementController extends Controller
 
     public function delete(Element $element)
     {
-        $prodi = Prodi::where('id', $element->prodi_id)->first();
-        Berkas::where('element_id', $element->id)->delete();
-        $element->delete();
+        abort_unless($element->prodi, 404);
+        $this->authorize('manage-prodi', $element->prodi);
+        $prodi = $element->prodi;
+        $files = DB::transaction(function () use ($element) {
+            $element = Element::lockForUpdate()->findOrFail($element->id);
+            $files = $element->berkas()->pluck('file');
+            $element->berkas()->delete();
+            $element->delete();
+
+            return $files;
+        });
+        $files->each(function ($file) {
+            Berkas::deleteUnusedFile($file);
+        });
+
         session()->flash('pesan', '<div class="alert alert-info alert-dismissible fade show" role="alert">
         <button type="button" class="close" data-dismiss="alert" aria-label="Close">
             <span aria-hidden="true">&times;</span>
         </button>
         <strong>Data Berhasil Dihapus</strong></div>');
-        return redirect()->route('element-' . $prodi->kode);
+        return redirect()->route('element.show', $prodi->kode);
     }
 
     public function detailElement(Element $element)
     {
+        abort_unless($element->prodi, 404);
+        $this->authorize('view-prodi', $element->prodi);
         return view('element.detail', [
             'element' => $element,
             'prodi' => Prodi::where('id', $element->prodi_id)->first(),
@@ -401,11 +316,44 @@ class ElementController extends Controller
 
     public function putBobot(Element $element, Request $request)
     {
-        $element->update([
-            'bobot' => $request->bobot,
-        ]);
+        abort_unless($element->prodi, 404);
+        $this->authorize('manage-prodi', $element->prodi);
+        $validated = $request->validate(['bobot' => 'required|numeric|min:0|max:9.99']);
+
+        DB::transaction(function () use ($element, $validated) {
+            $element = Element::lockForUpdate()->findOrFail($element->id);
+            $element->bobot = $validated['bobot'];
+            $element->recalculateScore($element->count_berkas ? 0 : $element->score_berkas);
+        });
 
         return redirect()->to('/element/detail/' . $element->id);
     }
 
+    private function updateMinimum(Element $element, Request $request, $type, $label)
+    {
+        abort_unless($element->prodi, 404);
+        $this->authorize('manage-prodi', $element->prodi);
+        $data = $request->validate(['min' => 'required|numeric|min:0|max:9.99']);
+        $minimum = round((float) $data['min'], 2);
+        $status = DB::transaction(function () use ($element, $type, $minimum) {
+            $element = Element::lockForUpdate()->findOrFail($element->id);
+            $status = $minimum > 0 ? ($element->score_hitung >= $minimum ? 'Y' : 'N') : 'F';
+            $element->update([
+                'min_' . $type => $minimum,
+                'status_' . $type => $status,
+            ]);
+
+            return $status;
+        });
+
+        $messages = [
+            'F' => 'Ketentuan nilai dinonaktifkan.',
+            'Y' => 'Nilai sudah mencukupi untuk ' . $label . '.',
+            'N' => 'Nilai belum mencukupi untuk ' . $label . '.',
+        ];
+        $class = $status === 'N' ? 'danger' : 'info';
+        session()->flash('pesan', '<div class="alert alert-' . $class . '" role="alert">' . e($messages[$status]) . '</div>');
+
+        return redirect()->route('element.show', $element->prodi->kode);
+    }
 }

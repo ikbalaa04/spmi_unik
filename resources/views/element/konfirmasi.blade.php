@@ -6,22 +6,22 @@
                 Apa kamu yakin akan menghapus data element berikut ?
                 <hr>
                 @if (($element->l2_id == 0) & ($element->l3_id == 0) & ($element->l4_id == 0))
-                    <b>{{ $element->l1->name }}</b><br>
+                    <b>{{ optional($element->l1)->name }}</b><br>
                 @elseif($element->l3_id == 0 & $element->l4_id == 0)
-                    <b>{{ $element->l1->name }}</b><br>
-                    {{ $element->l2->name }}
+                    <b>{{ optional($element->l1)->name }}</b><br>
+                    {{ optional($element->l2)->name }}
                 @elseif($element->l4_id == 0)
-                    <b>{{ $element->l1->name }}</b><br>
-                    {{ $element->l2->name }}<br>
-                    {{ $element->l3->name }}
+                    <b>{{ optional($element->l1)->name }}</b><br>
+                    {{ optional($element->l2)->name }}<br>
+                    {{ optional($element->l3)->name }}
                 @else()
-                    <b>{{ $element->l1->name }}</b><br>
-                    {{ $element->l2->name }}<br>
-                    {{ $element->l3->name }}<br>
-                    {{ $element->l4->name }}
+                    <b>{{ optional($element->l1)->name }}</b><br>
+                    {{ optional($element->l2)->name }}<br>
+                    {{ optional($element->l3)->name }}<br>
+                    {{ optional($element->l4)->name }}
                 @endif
                 <br>
-                {!! $element->indikator->dec !!}
+                {!! optional($element->indikator)->dec !!}
                 <hr>
                 <p> Menghapus element dapat berakibat terhapus nya <b>{{ $element->count_berkas }}</b> dokumen yang telah
                     di simpan pada folder element dan score

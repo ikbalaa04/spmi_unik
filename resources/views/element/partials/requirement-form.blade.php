@@ -7,7 +7,7 @@
             <h1>{{ $pageTitle }}</h1>
             <p>Tentukan nilai minimum yang harus dicapai oleh elemen asesmen ini.</p>
         </div>
-        <a href="{{ route('element-' . $element->prodi->kode) }}" class="btn admin-btn-secondary">
+        <a href="{{ route('element.show', $element->prodi->kode) }}" class="btn admin-btn-secondary">
             <i class="fas fa-arrow-left mr-1"></i> Kembali ke Elemen
         </a>
     </div>
@@ -44,13 +44,13 @@
                     <span>{{ $element->prodi->kode }} · {{ $element->prodi->name }}</span>
                     <h3>{{ optional($element->l1)->name ?: 'Elemen Asesmen' }}</h3>
                     @if ($element->l2_id && optional($element->l2)->name)
-                        <p>{{ $element->l2->name }}</p>
+                        <p>{{ optional($element->l2)->name }}</p>
                     @endif
                     @if ($element->l3_id && optional($element->l3)->name)
-                        <p>{{ $element->l3->name }}</p>
+                        <p>{{ optional($element->l3)->name }}</p>
                     @endif
                     @if ($element->l4_id && optional($element->l4)->name)
-                        <p>{{ $element->l4->name }}</p>
+                        <p>{{ optional($element->l4)->name }}</p>
                     @endif
                 </div>
             </div>
@@ -84,7 +84,7 @@
             </div>
 
             <div class="admin-form-actions">
-                <a href="{{ route('element-' . $element->prodi->kode) }}" class="btn admin-btn-secondary">
+                <a href="{{ route('element.show', $element->prodi->kode) }}" class="btn admin-btn-secondary">
                     Batal
                 </a>
                 <button class="btn admin-btn-primary" type="submit">

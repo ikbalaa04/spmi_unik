@@ -42,7 +42,7 @@
                                         </td>
                                         <td>
                                             <div class="public-element-content">
-                                                {!! $i->dec ?: '<span>Tidak ada keterangan tambahan.</span>' !!}
+                                                {{ strip_tags($i->dec ?? '') ?: 'Tidak ada keterangan tambahan.' }}
                                             </div>
                                         </td>
                                         <td>

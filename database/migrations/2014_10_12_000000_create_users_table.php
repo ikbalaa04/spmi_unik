@@ -17,7 +17,7 @@ class CreateUsersTable extends Migration
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
-            $table->enum('role', ['Admin', 'Dosen', 'Mahasiswa']);
+            $table->string('role', 50);
             $table->string('password');
             $table->timestamps();
         });

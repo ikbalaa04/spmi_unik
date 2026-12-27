@@ -9,6 +9,14 @@ Ada pun beberapa kompunen yang digunakan dalam pengembangan ini
 
 Dengan aplikasi ini diharapkan dapat mempermudah pihak kampus dalam menangani permasalahan mutu pendidikan yang terjadi.
 
+## Pembaruan basis data dan dokumen
+
+Jalankan `php artisan migrate --force`, `php artisan route:clear`, dan `php artisan view:clear` saat menerapkan versi ini. Akreditasi institusi dapat ditambahkan melalui menu **Akreditasi** di panel Admin. Tabel publik menampilkan satu akreditasi institusi aktif bersama akreditasi program studi.
+
+Unggahan bukti penilaian berupa PDF maksimal 10 MB disimpan di `storage/app/document`. Pengguna harus masuk dan memiliki akses ke program studi untuk membuka bukti. Jika instalasi lama memiliki unggahan sendiri di `public/document`, pindahkan file PDF tersebut ke `storage/app/document` dengan nama yang sama dan simpan direktori itu saat deploy. Pastikan web server menolak akses langsung ke direktori lama `/document/`, terutama jika menggunakan Nginx. Sertifikat akreditasi tetap dibuka dari tautan publik yang diisi Admin.
+
+Jalankan `vendor/bin/phpunit` untuk menguji alur aplikasi dengan SQLite sementara. PHP CLI memerlukan ekstensi `pdo_sqlite` untuk pengujian dan `pdo_mysql` jika lingkungan aplikasi memakai MySQL atau MariaDB.
+
 ## Screenshot Program
 
 ![Screenshot (44)](https://user-images.githubusercontent.com/46182403/172576326-6173e230-b04d-46d7-9ce5-51f415efa03b.png)

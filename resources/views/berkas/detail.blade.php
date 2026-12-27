@@ -5,27 +5,27 @@
             <div class="card">
                 <div class="card-body">
                     <div class="embed-responsive embed-responsive-16by9">
-                        <iframe class="embed-responsive-item" src="{{ asset('document/' . $berkas->file) }}"
+                        <iframe class="embed-responsive-item" src="{{ route('berkas.file', $berkas) }}"
                             allowfullscreen></iframe>
                     </div>
                     <hr>
                     @if (($berkas->l2_id == 0) & ($berkas->l3_id == 0) & ($berkas->l4_id == 0))
-                        {{ $berkas->l1->name }}<br>
+                        {{ optional($berkas->l1)->name }}<br>
                     @elseif($berkas->l3_id == 0 & $berkas->l4_id == 0)
-                        {{ $berkas->l1->name }}<br>
-                        {{ $berkas->l2->name }}
+                        {{ optional($berkas->l1)->name }}<br>
+                        {{ optional($berkas->l2)->name }}
                     @elseif($berkas->l4_id == 0)
-                        {{ $berkas->l1->name }}<br>
-                        {{ $berkas->l2->name }}<br>
-                        {{ $berkas->l3->name }}
+                        {{ optional($berkas->l1)->name }}<br>
+                        {{ optional($berkas->l2)->name }}<br>
+                        {{ optional($berkas->l3)->name }}
                     @else()
-                        {{ $berkas->l1->name }}<br>
-                        {{ $berkas->l2->name }}<br>
-                        {{ $berkas->l3->name }}<br>
-                        {{ $berkas->l4->name }}
+                        {{ optional($berkas->l1)->name }}<br>
+                        {{ optional($berkas->l2)->name }}<br>
+                        {{ optional($berkas->l3)->name }}<br>
+                        {{ optional($berkas->l4)->name }}
                     @endif
                     <hr>
-                    {!! $berkas->dec !!}
+                    {{ strip_tags($berkas->dec ?? '') }}
                     <hr>
                     Program Studi : <b>{{ $berkas->prodi->name }} - ({{ $berkas->prodi->kode }})</b><br>
                     Nilai Yang Didapat : <b>{{ $berkas->score }}</b>
@@ -37,6 +37,7 @@
             <div class="card">
                 <div class="card-body">
                     <h4 class="card-title">Aksi</h4>
+                    @can('manage-prodi', $berkas->prodi)
                     <a href="{{ url('berkas/edit/' . $berkas->id) }}" class="btn btn-warning btn-sm">Edit Berkas</a>
                     <hr>
                     <button type="button" class="btn btn-danger btn-sm" data-toggle="modal"
@@ -44,6 +45,7 @@
                         Hapus Berkas
                     </button>
                     <hr>
+                    @endcan
                     <a href="{{ url('berkas/cari') }}" class="btn btn-primary btn-sm">Kembali ke Pencarian</a>
                 </div>
             </div>
@@ -51,6 +53,7 @@
     </div>
 
 
+    @can('manage-prodi', $berkas->prodi)
     <div class="modal fade" id="modelHapus{{ $berkas->id }}" tabindex="-1" role="dialog"
         aria-labelledby="modelTitleId" aria-hidden="true">
         <div class="modal-dialog" role="document">
@@ -77,4 +80,5 @@
             </form>
         </div>
     </div>
+    @endcan
 @endsection

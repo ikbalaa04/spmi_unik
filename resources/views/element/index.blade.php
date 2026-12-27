@@ -34,32 +34,32 @@
                                         @if (($i->l2_id == 0) & ($i->l3_id == 0) & ($i->l4_id == 0))
                                             <td>
                                                 <b><a
-                                                        href="{{ url('element/detail/' . $i->id) }}">{{ $i->l1->name }}</a></b><br>
-                                                {!! $i->indikator->dec !!}
+                                                        href="{{ url('element/detail/' . $i->id) }}">{{ optional($i->l1)->name }}</a></b><br>
+                                                {!! optional($i->indikator)->dec !!}
                                             </td>
                                         @elseif($i->l3_id == 0 & $i->l4_id == 0)
                                             <td>
                                                 <b><a
-                                                        href="{{ url('element/detail/' . $i->id) }}">{{ $i->l1->name }}</a></b><br>
-                                                {{ $i->l2->name }}<br>
-                                                {!! $i->indikator->dec !!}
+                                                        href="{{ url('element/detail/' . $i->id) }}">{{ optional($i->l1)->name }}</a></b><br>
+                                                {{ optional($i->l2)->name }}<br>
+                                                {!! optional($i->indikator)->dec !!}
                                             </td>
                                         @elseif($i->l4_id == 0)
                                             <td>
                                                 <b><a
-                                                        href="{{ url('element/detail/' . $i->id) }}">{{ $i->l1->name }}</a></b><br>
-                                                {{ $i->l2->name }}<br>
-                                                {{ $i->l3->name }}<br>
-                                                {!! $i->indikator->dec !!}
+                                                        href="{{ url('element/detail/' . $i->id) }}">{{ optional($i->l1)->name }}</a></b><br>
+                                                {{ optional($i->l2)->name }}<br>
+                                                {{ optional($i->l3)->name }}<br>
+                                                {!! optional($i->indikator)->dec !!}
                                             </td>
                                         @else()
                                             <td>
                                                 <b><a
-                                                        href="{{ url('element/detail/' . $i->id) }}">{{ $i->l1->name }}</a></b><br>
-                                                {{ $i->l2->name }}<br>
-                                                {{ $i->l3->name }}<br>
-                                                {{ $i->l4->name }}<br>
-                                                {!! $i->indikator->dec !!}
+                                                        href="{{ url('element/detail/' . $i->id) }}">{{ optional($i->l1)->name }}</a></b><br>
+                                                {{ optional($i->l2)->name }}<br>
+                                                {{ optional($i->l3)->name }}<br>
+                                                {{ optional($i->l4)->name }}<br>
+                                                {!! optional($i->indikator)->dec !!}
                                             </td>
                                         @endif
                                         <td>
@@ -69,14 +69,17 @@
                                                     Berkas
                                                 </button>
                                                 <div class="dropdown-menu" aria-labelledby="triggerId">
+                                                    @can('manage-prodi', $p)
                                                     <a class="dropdown-item"
                                                         href="{{ url('element/unggah-berkas/' . $i->id) }}">Unggah
                                                         Berkas</a>
+                                                    @endcan
                                                     <a class="dropdown-item"
                                                         href="{{ url('element/lihat-berkas/' . $i->id) }}">Lihat
                                                         Berkas</a>
                                                 </div>
                                             </div>
+                                            @can('manage-prodi', $p)
                                             <hr>
                                             <div class="dropdown open">
                                                 <button class="btn btn-info dropdown-toggle" type="button" id="triggerId"
@@ -95,6 +98,7 @@
                                                         Peringkat Baik Sekali</a>
                                                 </div>
                                             </div>
+                                            @endcan
                                         </td>
                                     </tr>
                                     <?php $no++; ?>
@@ -107,6 +111,7 @@
         </div>
         <div class="col-2">
             <div class="card">
+                @can('manage-prodi', $p)
                 <div class="card-body">
                     <h4 class="card-title">Aksi</h4>
                     <a href="{{ route('tambah-element', ['prodi' => $p->kode]) }}"
@@ -115,6 +120,7 @@
                     </a>
                 </div>
                 <hr>
+                @endcan
                 <div class="card-body">
                     <h4 class="card-title">Report</h4>
                     Element = {{ $count_element }}<br>

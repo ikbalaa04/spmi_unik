@@ -15,7 +15,7 @@ class Indikator extends Migration
     {
         Schema::create('indikators', function (Blueprint $table) {
             $table->bigIncrements('id');
-            $table->bigInteger('element_id');
+            $table->bigInteger('element_id')->nullable();
             $table->string('dec');
         });
     }

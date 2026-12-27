@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jenjang;
 use App\L3;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class Level3Controller extends Controller
 {
@@ -18,12 +19,8 @@ class Level3Controller extends Controller
 
     public function store(Request $request)
     {
-
-        L3::create([
-            'name' => $request->name,
-            'l2_id' => $request->l2_id,
-            'jenjang_id' => $request->jenjang_id,
-        ]);
+        $data = $this->validateData($request);
+        L3::create($data);
 
         session()->flash('pesan', '<div class="alert alert-info alert-dismissible fade show" role="alert">
         <button type="button" class="close" data-dismiss="alert" aria-label="Close">
@@ -31,7 +28,7 @@ class Level3Controller extends Controller
         </button>
         <strong>Data Berhasil Ditambahkan</strong>
     </div>');
-        return redirect()->to($request->rollbackUrl);
+            return redirect()->to('sub-kriteria/l3/' . Jenjang::findOrFail($data['jenjang_id'])->kode);
     }
 
     public function hapus(L3 $l3)
@@ -48,11 +45,8 @@ class Level3Controller extends Controller
 
     public function put(L3 $l3, Request $request)
     {
-        $l3->update([
-            'name' => $request->name,
-            'l2_id' => $request->l2_id,
-            'jenjang_id' => $request->jenjang_id,
-        ]);
+        $data = $this->validateData($request);
+        $l3->update($data);
 
         session()->flash('pesan', '<div class="alert alert-info alert-dismissible fade show" role="alert">
         <button type="button" class="close" data-dismiss="alert" aria-label="Close">
@@ -60,18 +54,29 @@ class Level3Controller extends Controller
         </button>
         <strong>Data Berhasil Diperbaharui</strong>
     </div>');
-        return redirect()->to($request->rollbackUrl);
+            return redirect()->to('sub-kriteria/l3/' . Jenjang::findOrFail($data['jenjang_id'])->kode);
     }
 
-    public function sort(Request $request)
+    public function sort(Jenjang $jenjang)
     {
-        $kode = basename($request->path());
-        $v = Jenjang::where('kode', $kode)->first();
-        $c = L3::where('jenjang_id', $v->id)->orderBy('id', 'ASC')->get();
+        $c = L3::where('jenjang_id', $jenjang->id)->orderBy('id', 'ASC')->get();
 
         return view('sub-kriteria.l3-sort', [
             'j' => Jenjang::NotIn(),
             'c' => $c,
+        ]);
+    }
+
+    private function validateData(Request $request)
+    {
+        $jenjang = $request->validate(['jenjang_id' => 'required|integer|min:1|exists:jenjangs,id']);
+
+        return $jenjang + $request->validate([
+            'name' => 'required|string|max:255',
+            'l2_id' => [
+                'required', 'integer', 'min:1',
+                Rule::exists('l2_s', 'id')->where('jenjang_id', $jenjang['jenjang_id']),
+            ],
         ]);
     }
 }

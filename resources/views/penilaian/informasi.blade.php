@@ -7,10 +7,14 @@
                     <div class="card-body">
                         <h4 class="card-title">Informasi</h4>
                         <div class="alert alert-secondary" role="alert">
-                            Target Pencapaian Pada Butir <b>{{ $label }}</b> adalah {{ $target->value }} maka untuk
-                            mencapai target yang telah ditentukan nilai minimal untuk score pada setiap butir adalah
-                            {{ $avg }},
-                            Silahkan lakukan perbaikan dan peningkatan mutu yang memiliki nilai dibawah ketentuan tersebut.
+                            @if ($target === null)
+                                Target pencapaian untuk <b>{{ $label }}</b> belum ditetapkan.
+                            @elseif ($avg === null)
+                                Target pencapaian untuk <b>{{ $label }}</b> adalah {{ $target }}. Belum ada elemen penilaian.
+                            @else
+                                Target pencapaian untuk <b>{{ $label }}</b> adalah {{ $target }}.
+                                Nilai minimum rata-rata per elemen adalah {{ round($avg, 2) }}.
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -28,7 +32,7 @@
                                 <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                                     <span aria-hidden="true">&times;</span>
                                 </button>
-                                Tinggkatkan Kualitas pada <b>{{ $i->l1->name }}</b> {!! $i->indikator->dec !!} <a
+                                Tinggkatkan Kualitas pada <b>{{ optional($i->l1)->name }}</b> {!! optional($i->indikator)->dec !!} <a
                                     href="{{ url('element/unggah-berkas/' . $i->id) }}" target="_blank">Klik disini
                                     !!!</a>
                             </div>
@@ -68,25 +72,25 @@
                                             <td>{{ $no }}</td>
                                             @if (($i->l2_id == 0) & ($i->l3_id == 0) & ($i->l4_id == 0))
                                                 <td>
-                                                    <b>{{ $i->l1->name }}</b><br>
+                                                    <b>{{ optional($i->l1)->name }}</b><br>
                                                 </td>
                                             @elseif($i->l3_id == 0 & $i->l4_id == 0)
                                                 <td>
-                                                    <b>{{ $i->l1->name }}</b><br>
-                                                    {{ $i->l2->name }}<br>
+                                                    <b>{{ optional($i->l1)->name }}</b><br>
+                                                    {{ optional($i->l2)->name }}<br>
                                                 </td>
                                             @elseif($i->l4_id == 0)
                                                 <td>
-                                                    <b>{{ $i->l1->name }}</b><br>
-                                                    {{ $i->l2->name }}<br>
-                                                    {{ $i->l3->name }}<br>
+                                                    <b>{{ optional($i->l1)->name }}</b><br>
+                                                    {{ optional($i->l2)->name }}<br>
+                                                    {{ optional($i->l3)->name }}<br>
                                                 </td>
                                             @else()
                                                 <td>
-                                                    <b>{{ $i->l1->name }}</b><br>
-                                                    {{ $i->l2->name }}<br>
-                                                    {{ $i->l3->name }}<br>
-                                                    {{ $i->l4->name }}<br>
+                                                    <b>{{ optional($i->l1)->name }}</b><br>
+                                                    {{ optional($i->l2)->name }}<br>
+                                                    {{ optional($i->l3)->name }}<br>
+                                                    {{ optional($i->l4)->name }}<br>
                                                 </td>
                                             @endif
 
@@ -155,7 +159,9 @@
                                                 <td></td>
                                             @endif
 
-                                            @if ($i->score_hitung > $avg)
+                                            @if ($avg === null)
+                                                <td><span class="text-muted">—</span></td>
+                                            @elseif ($i->score_hitung >= $avg)
                                                 <td>
                                                     <span class="badge badge-info">Nilai Minimal Terpenuhi</span>
                                                 </td>
@@ -182,7 +188,7 @@
                                                         </button>
                                                     </div>
                                                     <div class="modal-body">
-                                                        {!! $i->indikator->dec !!}
+                                                        {!! optional($i->indikator)->dec !!}
                                                     </div>
                                                     <div class="modal-footer">
                                                         <a href="{{ url('element/unggah-berkas/' . $i->id) }}"

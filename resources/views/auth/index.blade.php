@@ -50,6 +50,10 @@
                     </div>
                 @endif
 
+                @if ($errors->any())
+                    <div class="alert alert-warning" role="alert">{{ $errors->first() }}</div>
+                @endif
+
                 <form action="{{ url('proses') }}" method="POST" class="spmi-login-form">
                     @csrf
                     <div class="form-group">
@@ -57,7 +61,7 @@
                         <div class="spmi-login-input">
                             <i class="fas fa-envelope"></i>
                             <input type="email" class="form-control" id="login-email" placeholder="nama@email.ac.id"
-                                name="email" autocomplete="email" required autofocus>
+                                name="email" value="{{ old('email') }}" autocomplete="email" required autofocus>
                         </div>
                     </div>
 

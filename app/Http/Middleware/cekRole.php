@@ -15,10 +15,10 @@ class cekRole
      */
     public function handle($request, Closure $next, ...$roles)
     {
-        if (in_array($request->user()->role, $roles)) {
+        if (in_array($request->user()->role, $roles, true)) {
             return $next($request);
-        }else{
-            return redirect()->route('login');
         }
+
+        abort(403);
     }
 }

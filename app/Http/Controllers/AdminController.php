@@ -6,6 +6,7 @@ use App\Prodi;
 use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
 {
@@ -57,22 +58,23 @@ class AdminController extends Controller
 
     public function store(Request $request)
     {
-        $att = [
-            'name' => $request->name,
-            'role' => $request->role,
-            'prodi_kode' => $request->prodi_kode,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-        ];
+        $att = $request->validate([
+            'name' => 'required|string|max:255',
+            'role' => ['required', Rule::in(User::ROLES)],
+            'prodi_kode' => 'required|string',
+            'email' => 'required|email|max:255|unique:users,email',
+            'password' => 'required|string|max:72',
+        ]);
 
-        if ($request->prodi_kode == "0") {
-            $att['prodi_kode'] = "-";
-            $att['prodi_name'] = "-";
+        if ($att['prodi_kode'] === '0') {
+            $att['prodi_kode'] = '-';
+            $att['prodi_name'] = '-';
         } else {
-            $prodi = Prodi::where('kode', $request->prodi_kode)->first();
-            $att['prodi_name'] = $prodi->name;
+            $request->validate(['prodi_kode' => 'exists:prodis,kode']);
+            $att['prodi_name'] = Prodi::where('kode', $att['prodi_kode'])->firstOrFail()->name;
         }
 
+        $att['password'] = Hash::make($att['password']);
         User::create($att);
         session()->flash('pesan', '<div class="alert alert-info alert-dismissible fade show" role="alert">
         <button type="button" class="close" data-dismiss="alert" aria-label="Close">
@@ -93,12 +95,18 @@ class AdminController extends Controller
 
     public function put(User $user, Request $request)
     {
-        $att = [
-            'name' => $request->name,
-            'role' => $request->role,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-        ];
+        $att = $request->validate([
+            'name' => 'required|string|max:255',
+            'role' => ['required', Rule::in(User::ROLES)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'password' => 'nullable|string|max:72',
+        ]);
+
+        if (!empty($att['password'])) {
+            $att['password'] = Hash::make($att['password']);
+        } else {
+            unset($att['password']);
+        }
 
         $user->update($att);
         session()->flash('pesan', '<div class="alert alert-info alert-dismissible fade show" role="alert">

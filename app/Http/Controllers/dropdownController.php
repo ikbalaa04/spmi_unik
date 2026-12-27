@@ -16,264 +16,177 @@ use Illuminate\Http\Request;
 class dropdownController extends Controller
 {
 
-    //Dropdown Multiple
-    public function getJen(Jenjang $jenjang)
+    public function getJen()
     {
-        echo "<option value=''>=== SILAHKAN PILIH JENJANG STUDI === </option>";
-        foreach ($jenjang->NotIn() as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
+        return $this->options(Jenjang::NotIn(), '=== SILAHKAN PILIH JENJANG STUDI ===');
     }
 
     public function getPro(Request $request)
     {
-        $data = Prodi::where('jenjang_id', $request->jenjang_id)->get();
-        echo "<option value=''>=== SILAHKAN PILIH PRODI === </option>";
-        foreach ($data as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
+        $programs = Prodi::whereIn('jenjang_id', $this->ids($request, 'jenjang_id'))->get();
+
+        return $this->options($programs, '=== SILAHKAN PILIH PRODI ===');
     }
 
     public function getIndikator(Request $request)
     {
+        $indicators = Ind::whereIn('jenjang_id', $this->ids($request, 'jenjang_id'))->get();
 
-        $data = Ind::where('jenjang_id', $request->jenjang_id)->get();
-        echo "<option value=''>=== SILAHKAN PILIH INDIKATOR === </option>";
-        foreach ($data as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->dec . "</option>";
-        }
+        return $this->options($indicators, '=== SILAHKAN PILIH INDIKATOR ===', 'dec');
     }
 
     public function getScore(Request $request)
     {
-        $data = Score::where('indikator_id', $request->ind_id)->get();
+        $scores = Score::whereIn('indikator_id', $this->ids($request, 'ind_id'))->get();
 
-        foreach ($data as $i) {
-            echo "<div class='form-check'><input class='form-check-input' type='radio' name='score' value='" . $i->value . "'>
-            <label class='form-check-label' >" . $i->name . "</label></div>";
-        }
+        return $scores->map(function ($score) {
+            return '<div class="form-check"><input class="form-check-input" type="radio" name="score" value="'
+                . e($score->value) . '"><label class="form-check-label">' . e(strip_tags($score->name))
+                . '</label></div>';
+        })->implode('');
+    }
 
+    public function getjn()
+    {
+        return $this->options(Jenjang::NotIn(), '=== Pilih Jenjang Dahulu ===');
+    }
+
+    public function getjnu()
+    {
+        return $this->getjn();
     }
 
     public function getL1(Request $request)
     {
-        $jenjang_id = $request->jenjang_id;
-        $jenjang = explode(',', $jenjang_id);
-
-        $data = L1::whereIn('jenjang_id', $jenjang)->get();
-
-        foreach ($data as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
-    }
-
-    public function getL2(Request $request)
-    {
-        $l1_id = $request->l1_id;
-        $l1 = explode(',', $l1_id);
-
-        $data = L2::whereIn('l1_id', $l1)->get();
-        foreach ($data as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
-
-    }
-
-    public function getL3(Request $request)
-    {
-        $l2_id = $request->l2_id;
-        $l2 = explode(',', $l2_id);
-
-        $data = L3::whereIn('l2_id', $l2)->get();
-        foreach ($data as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
-
-    }
-
-    public function getL4(Request $request)
-    {
-        $l3_id = $request->l3_id;
-        $l3 = explode(',', $l3_id);
-
-        $data = L4::whereIn('l3_id', $l3)->get();
-        foreach ($data as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
-
-    }
-
-    // Untuk Tambah DropDown Tidak Multiple #FormEdit
-    public function getL1ne(Request $request)
-    {
-        $id = $request->id;
-        $data = Berkas::where('id', $id)->first();
-        $l1 = $data->l1_id;
-
-        $fl1 = L1::where('id', $l1)->first();
-        echo "<option value='" . $fl1->id . "'>" . $fl1->name . "</option>";
-
-        $getl1 = L1::get();
-        foreach ($getl1 as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
-    }
-
-    public function getL2ne(Request $request)
-    {
-        $id = $request->id;
-        $data = Berkas::where('id', $id)->first();
-        $l2 = $data->l2_id;
-
-        $fl2 = L2::where('id', $l2)->first();
-        echo "<option value='" . $fl2->id . "'>" . $fl2->name . "</option>";
-        echo "<option value=''>=== FILE DAPAT DI UBAH SETELAH LEVEL ATAS DI ISI === </option>";
-
-    }
-
-    public function getL3ne(Request $request)
-    {
-        $id = $request->id;
-        $data = Berkas::where('id', $id)->first();
-        $l3 = $data->l3_id;
-
-        $fl3 = L3::where('id', $l3)->first();
-        echo "<option value='" . $fl3->id . "'>" . $fl3->name . "</option>";
-        echo "<option value=''>=== FILE DAPAT DI UBAH SETELAH LEVEL ATAS DI ISI === </option>";
-
-    }
-
-    public function getL4ne(Request $request)
-    {
-        $id = $request->id;
-        $data = Berkas::where('id', $id)->first();
-        $l4 = $data->l4_id;
-
-        $fl4 = L4::where('id', $l4)->first();
-        echo "<option value='" . $fl4->id . "'>" . $fl4->name . "</option>";
-        echo "<option value=''>=== FILE DAPAT DI UBAH SETELAH LEVEL ATAS DI ISI === </option>";
-
-    }
-
-    // Untuk Tambah DropDown Tidak Multiple #FormCari
-    public function getjn(Jenjang $j)
-    {
-        echo "<option value=''> === Pilih Jenjang Dahulu === </option>";
-        foreach ($j->NotIn() as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
+        return $this->options(L1::whereIn('jenjang_id', $this->ids($request, 'jenjang_id'))->get());
     }
 
     public function getL1n(Request $request)
     {
-        $jenjang = $request->jenjang_id;
-        $j = explode(',', $jenjang);
-
-        $data = L1::whereIn('jenjang_id', $j)->get();
-        echo "<option value=''> === Pilih Level 1 === </option>";
-        foreach ($data as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
-
-    }
-
-    public function getL2n(Request $request)
-    {
-        $l1_id = $request->l1_id;
-        $l1 = explode(',', $l1_id);
-
-        $data = L2::whereIn('l1_id', $l1)->get();
-        echo "<option value=''> === Pilih Level 2 === </option>";
-        foreach ($data as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
-
-    }
-
-    public function getL3n(Request $request)
-    {
-        $l2_id = $request->l2_id;
-        $l2 = explode(',', $l2_id);
-
-        $data = L3::whereIn('l2_id', $l2)->get();
-        echo "<option value=''> === Pilih Level 3 === </option>";
-        foreach ($data as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
-
-    }
-
-    public function getL4n(Request $request)
-    {
-        $l3_id = $request->l3_id;
-        $l3 = explode(',', $l3_id);
-
-        $data = L4::whereIn('l3_id', $l3)->get();
-        echo "<option value=''> === Pilih Level 4 === </option>";
-        foreach ($data as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
-
-    }
-
-    // Untuk Tambah DropDown Tidak Multiple #FormEdit Level
-    public function getjnu(Jenjang $j)
-    {
-        echo "<option value=''> === Pilih Jenjang Dahulu === </option>";
-        foreach ($j->get() as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
+        return $this->options(
+            L1::whereIn('jenjang_id', $this->ids($request, 'jenjang_id'))->get(),
+            '=== Pilih Level 1 ==='
+        );
     }
 
     public function getL1nu(Request $request)
     {
-        $jenjang = $request->jenjang_id;
-        $j = explode(',', $jenjang);
+        return $this->getL1n($request);
+    }
 
-        $data = L1::whereIn('jenjang_id', $j)->get();
-        echo "<option value=''> === Pilih Level 1 === </option>";
-        foreach ($data as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
+    public function getL1ne(Request $request)
+    {
+        return $this->evidenceOptions($request, 'l1');
+    }
 
+    public function getL2(Request $request)
+    {
+        return $this->options(L2::whereIn('l1_id', $this->ids($request, 'l1_id'))->get());
+    }
+
+    public function getL2n(Request $request)
+    {
+        return $this->options(
+            L2::whereIn('l1_id', $this->ids($request, 'l1_id'))->get(),
+            '=== Pilih Level 2 ==='
+        );
     }
 
     public function getL2u(Request $request)
     {
-        $l1_id = $request->l1_id;
-        $l1 = explode(',', $l1_id);
+        return $this->getL2n($request);
+    }
 
-        $data = L2::whereIn('l1_id', $l1)->get();
-        echo "<option value=''> === Pilih Level 2 === </option>";
-        foreach ($data as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
+    public function getL2ne(Request $request)
+    {
+        return $this->evidenceOptions($request, 'l2');
+    }
 
+    public function getL3(Request $request)
+    {
+        return $this->options(L3::whereIn('l2_id', $this->ids($request, 'l2_id'))->get());
+    }
+
+    public function getL3n(Request $request)
+    {
+        return $this->options(
+            L3::whereIn('l2_id', $this->ids($request, 'l2_id'))->get(),
+            '=== Pilih Level 3 ==='
+        );
     }
 
     public function getL3u(Request $request)
     {
-        $l2_id = $request->l2_id;
-        $l2 = explode(',', $l2_id);
+        return $this->getL3n($request);
+    }
 
-        $data = L3::whereIn('l2_id', $l2)->get();
-        echo "<option value=''> === Pilih Level 3 === </option>";
-        foreach ($data as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
-        }
+    public function getL3ne(Request $request)
+    {
+        return $this->evidenceOptions($request, 'l3');
+    }
 
+    public function getL4(Request $request)
+    {
+        return $this->options(L4::whereIn('l3_id', $this->ids($request, 'l3_id'))->get());
+    }
+
+    public function getL4n(Request $request)
+    {
+        return $this->options(
+            L4::whereIn('l3_id', $this->ids($request, 'l3_id'))->get(),
+            '=== Pilih Level 4 ==='
+        );
     }
 
     public function getL4u(Request $request)
     {
-        $l3_id = $request->l3_id;
-        $l3 = explode(',', $l3_id);
+        return $this->getL4n($request);
+    }
 
-        $data = L4::whereIn('l3_id', $l3)->get();
-        echo "<option value=''> === Pilih Level 4 === </option>";
-        foreach ($data as $i) {
-            echo "<option value='" . $i->id . "'>" . $i->name . "</option>";
+    public function getL4ne(Request $request)
+    {
+        return $this->evidenceOptions($request, 'l4');
+    }
+
+    private function evidenceOptions(Request $request, $relation)
+    {
+        $validated = $request->validate(['id' => 'required|integer']);
+        $evidence = Berkas::findOrFail($validated['id']);
+        abort_unless($evidence->prodi, 404);
+        $this->authorize('manage-prodi', $evidence->prodi);
+        $current = $evidence->{$relation};
+
+        if ($relation === 'l1') {
+            $criteria = $evidence->prodi->criteria()->get();
+            if ($current) {
+                $criteria = $criteria->reject(function ($item) use ($current) {
+                    return $item->id === $current->id;
+                })->prepend($current);
+            }
+
+            return $this->options($criteria);
         }
 
+        return $this->options(collect($current ? [$current] : []))
+            . '<option value="">=== FILE DAPAT DI UBAH SETELAH LEVEL ATAS DI ISI ===</option>';
+    }
+
+    private function options($items, $placeholder = null, $label = 'name')
+    {
+        $html = $placeholder ? '<option value="">' . e($placeholder) . '</option>' : '';
+
+        return $html . $items->map(function ($item) use ($label) {
+            return '<option value="' . e($item->id) . '">' . e(strip_tags($item->{$label} ?? '')) . '</option>';
+        })->implode('');
+    }
+
+    private function ids(Request $request, $field)
+    {
+        $value = $request->input($field, '');
+        $values = is_array($value) ? $value : explode(',', (string) $value);
+
+        return array_values(array_filter($values, function ($id) {
+            return (is_string($id) || is_int($id)) && ctype_digit((string) $id) && (int) $id > 0;
+        }));
     }
 }

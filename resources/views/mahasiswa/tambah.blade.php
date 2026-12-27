@@ -21,8 +21,8 @@
                         <div class="form-group">
                             <label for="">Program Studi</label>
                             <select class="form-control" name="prodi_kode">
-                                <option value="{{ Auth::user()->prodi_kode }}">{{ Auth::user()->prodi_name }} -
-                                    <b>({{ Auth::user()->prodi_kode }})</b>
+                                <option value="{{ $prodi->kode }}">{{ $prodi->name }} -
+                                    <b>({{ $prodi->kode }})</b>
                                 </option>
                             </select>
                         </div>

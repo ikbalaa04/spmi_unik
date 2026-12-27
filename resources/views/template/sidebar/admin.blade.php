@@ -44,7 +44,7 @@
         <div id="prodi" class="collapse" aria-labelledby="heading1" data-parent="#accordionSidebar">
             <div class="bg-white py-2 collapse-inner rounded">
                 @foreach ($data['p'] as $pr)
-                    <a class="collapse-item" href="{{ route($pr->kode) }}">{{ $pr->name }}</a>
+                    <a class="collapse-item" href="{{ route('prodi.show', $pr->kode) }}">{{ $pr->name }}</a>
                 @endforeach
             </div>
         </div>
@@ -60,7 +60,7 @@
         <div id="jenjang" class="collapse" aria-labelledby="heading1" data-parent="#accordionSidebar">
             <div class="bg-white py-2 collapse-inner rounded">
                 @foreach ($data['j'] as $jn)
-                    <a class="collapse-item" href="{{ route($jn->kode) }}">{{ $jn->name }}</a>
+                    <a class="collapse-item" href="{{ route('kriteria.show', $jn->kode) }}">{{ $jn->name }}</a>
                 @endforeach
             </div>
         </div>
@@ -90,7 +90,7 @@
         <div id="indikator" class="collapse" aria-labelledby="heading1" data-parent="#accordionSidebar">
             <div class="bg-white py-2 collapse-inner rounded">
                 @foreach ($data['j'] as $j)
-                    <a class="collapse-item" href="{{ route('indikator-' . $j->kode) }}">{{ $j->name }}</a>
+                    <a class="collapse-item" href="{{ route('indikator.show', $j->kode) }}">{{ $j->name }}</a>
                 @endforeach
             </div>
         </div>
@@ -105,7 +105,7 @@
         <div id="element" class="collapse" aria-labelledby="heading1" data-parent="#accordionSidebar">
             <div class="bg-white py-2 collapse-inner rounded">
                 @foreach ($data['p'] as $pr)
-                    <a class="collapse-item" href="{{ route('element-' . $pr->kode) }}">{{ $pr->name }}</a>
+                    <a class="collapse-item" href="{{ route('element.show', $pr->kode) }}">{{ $pr->name }}</a>
                 @endforeach
             </div>
         </div>

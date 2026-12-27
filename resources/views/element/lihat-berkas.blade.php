@@ -32,7 +32,7 @@
                                         <td><a href="{{ url('berkas/' . $i->id) }}"
                                                 target="_blank">{{ $i->file_name }}</a>
                                         </td>
-                                        <td>{!! $i->dec !!}</td>
+                                        <td>{{ strip_tags($i->dec ?? '') }}</td>
                                         <td>{{ $i->score }}</td>
                                     </tr>
                                 @endforeach
@@ -47,6 +47,7 @@
                 <div class="card-body">
                     <h4 class="card-title">Rata - Rata</h4>
                     {{ $avg }}
+                    @can('manage-prodi', $element->prodi)
                     <hr>
                     <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#resetNilai">
                         Reset Nilai
@@ -55,11 +56,13 @@
                     <a href="{{ url('element/unggah-berkas/' . $element->id) }}" class="btn btn-info btn-sm">
                         Unggah Berkas
                     </a>
+                    @endcan
                 </div>
             </div>
         </div>
     </div>
 
+    @can('manage-prodi', $element->prodi)
     <div class="modal fade" id="resetNilai" tabindex="-1" role="dialog" aria-labelledby="modelTitleId"
         aria-hidden="true">
         <div class="modal-dialog" role="document">
@@ -87,4 +90,5 @@
             </form>
         </div>
     </div>
+    @endcan
 @endsection

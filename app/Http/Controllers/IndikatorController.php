@@ -9,10 +9,8 @@ use Illuminate\Http\Request;
 
 class IndikatorController extends Controller
 {
-    public function index(Request $request)
+    public function index(Jenjang $jenjang)
     {
-        $kode = basename($request->path());
-        $jenjang = Jenjang::where('kode', $kode)->first();
         $indikator = Indikator::where('jenjang_id', $jenjang->id)->orderBy('id', 'ASC')->get();
         return view('indikator.index', [
             'd' => $indikator,
@@ -26,7 +24,8 @@ class IndikatorController extends Controller
         $url = $request->url;
 
         $request->validate([
-            'dec' => 'required',
+            'dec' => 'required|string',
+            'jenjang' => 'required|integer|exists:jenjangs,id',
         ]);
 
         Indikator::create([
@@ -47,13 +46,13 @@ class IndikatorController extends Controller
     {
         return view('indikator.konfirmasi', [
             'i' => $indikator,
-            'j' => Jenjang::where('id', $indikator->jenjang_id)->first(),
+            'j' => Jenjang::where('id', $indikator->jenjang_id)->firstOrFail(),
         ]);
     }
 
     public function hapusIndikator(Indikator $indikator)
     {
-        $jenjang = Jenjang::where('id', $indikator->jenjang_id)->first();
+        $jenjang = Jenjang::where('id', $indikator->jenjang_id)->firstOrFail();
         Score::where('indikator_id', $indikator->id)->delete();
         $indikator->delete();
 
@@ -63,20 +62,20 @@ class IndikatorController extends Controller
         </button>
         <strong>Data Berhasil Dihapus</strong>
     </div>');
-        return redirect()->route('indikator-' . $jenjang->kode);
+        return redirect()->route('indikator.show', $jenjang->kode);
     }
 
     public function editFormIndikator(Indikator $indikator)
     {
         return view('indikator.editIndikator', [
             'i' => $indikator,
-            'j' => Jenjang::where('id', $indikator->jenjang_id)->first(),
+            'j' => Jenjang::where('id', $indikator->jenjang_id)->firstOrFail(),
         ]);
     }
 
     public function putIndikator(Indikator $indikator, Request $request)
     {
-        $jenjang = Jenjang::where('id', $indikator->jenjang_id)->first();
+        $jenjang = Jenjang::where('id', $indikator->jenjang_id)->firstOrFail();
         $indikator->update([
             'dec' => $request->dec,
         ]);
@@ -86,7 +85,7 @@ class IndikatorController extends Controller
         </button>
         <strong>Data Berhasil Diedit</strong>
     </div>');
-        return redirect()->route('indikator-' . $jenjang->kode);
+        return redirect()->route('indikator.show', $jenjang->kode);
     }
 
     public function inputScore(Indikator $indikator)
@@ -98,13 +97,14 @@ class IndikatorController extends Controller
 
     public function storeScore(Request $request)
     {
-        $ind = Indikator::where('id', $request->indikator_id)->first();
-        $jenjang = Jenjang::where('id', $ind->jenjang_id)->first();
-
         $request->validate([
-            'name' => 'required',
-            'value' => 'required',
+            'indikator_id' => 'required|integer|exists:indikators,id',
+            'name' => 'required|string',
+            'value' => 'required|numeric|min:0|max:9.99',
         ]);
+
+        $ind = Indikator::findOrFail($request->indikator_id);
+        $jenjang = Jenjang::findOrFail($ind->jenjang_id);
 
         Score::create([
             'name' => $request->name,
@@ -118,7 +118,7 @@ class IndikatorController extends Controller
         </button>
         <strong>Data Berhasil Ditambahkan</strong>
     </div>');
-        return redirect()->route('indikator-' . $jenjang->kode);
+        return redirect()->route('indikator.show', $jenjang->kode);
         // return redirect()->to('indikator/' . $jenjang->kode);
     }
 
@@ -132,8 +132,8 @@ class IndikatorController extends Controller
 
     public function konfirmasiScore(Score $score)
     {
-        $i = Indikator::where('id', $score->indikator_id)->first();
-        $jenjang = Jenjang::where('id', $i->jenjang_id)->first();
+        $i = Indikator::where('id', $score->indikator_id)->firstOrFail();
+        $jenjang = Jenjang::where('id', $i->jenjang_id)->firstOrFail();
 
         return view('indikator.konfirmasiScore', [
             's' => $score,
@@ -143,8 +143,8 @@ class IndikatorController extends Controller
 
     public function hapusScore(Score $score)
     {
-        $i = Indikator::where('id', $score->indikator_id)->first();
-        $jenjang = Jenjang::where('id', $i->jenjang_id)->first();
+        $i = Indikator::where('id', $score->indikator_id)->firstOrFail();
+        $jenjang = Jenjang::where('id', $i->jenjang_id)->firstOrFail();
         $score->delete();
         session()->flash('pesan', '<div class="alert alert-info alert-dismissible fade show" role="alert">
         <button type="button" class="close" data-dismiss="alert" aria-label="Close">
@@ -152,7 +152,7 @@ class IndikatorController extends Controller
         </button>
         <strong>Data Berhasil Dihapus</strong>
     </div>');
-        return redirect()->route('indikator-' . $jenjang->kode);
+        return redirect()->route('indikator.show', $jenjang->kode);
     }
 
     public function editScore(Score $score)
@@ -160,17 +160,17 @@ class IndikatorController extends Controller
 
         return view('indikator.editScore', [
             's' => $score,
-            'i' => Indikator::where('id', $score->indikator_id)->first(),
+            'i' => Indikator::where('id', $score->indikator_id)->firstOrFail(),
         ]);
     }
 
     public function putScore(Score $score, Request $request)
     {
-        $i = Indikator::where('id', $score->indikator_id)->first();
-        $score->update([
-            'name' => $request->name,
-            'value' => $request->value,
-        ]);
+        $i = Indikator::where('id', $score->indikator_id)->firstOrFail();
+        $score->update($request->validate([
+            'name' => 'required|string',
+            'value' => 'required|numeric|min:0|max:9.99',
+        ]));
         session()->flash('pesan', '<div class="alert alert-info alert-dismissible fade show" role="alert">
         <button type="button" class="close" data-dismiss="alert" aria-label="Close">
             <span aria-hidden="true">&times;</span>

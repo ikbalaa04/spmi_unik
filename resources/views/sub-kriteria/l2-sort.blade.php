@@ -43,86 +43,6 @@
                                         </td>
                                     </tr>
 
-                                    {{-- EDIT DATA --}}
-                                    <div class="modal fade" id="modelEdit{{ $i->id }}" tabindex="-1"
-                                        role="dialog" aria-labelledby="modelTitleId" aria-hidden="true">
-                                        <div class="modal-dialog" role="document">
-                                            <form action="/sub-kriteria/l2/put/{{ $i->id }}" method="POST">
-                                                <div class="modal-content">
-                                                    <div class="modal-header">
-                                                        <h5 class="modal-title">Edit Kriteria</h5>
-                                                        <button type="button" class="close" data-dismiss="modal"
-                                                            aria-label="Close">
-                                                            <span aria-hidden="true">&times;</span>
-                                                        </button>
-                                                    </div>
-                                                    <div class="modal-body">
-                                                        @csrf
-                                                        @method('PUT')
-                                                        <div class="form-group">
-                                                            <label>Jenjang Pendidikan</label>
-                                                            <select class="form-control" name="jenjang_id" id="jnu"
-                                                                required>
-                                                            </select>
-                                                        </div>
-                                                        <div class="form-group">
-                                                            <label>Level 1</label>
-                                                            <input type="text" name="rollbackUrl"
-                                                                value="{{ request()->url() }}" hidden>
-                                                            <select class="form-control" name="l1_id" id="l1u" required>
-                                                            </select>
-                                                        </div>
-                                                        <div class="form-group">
-                                                            <label for="">Nama Level 2</label>
-                                                            <input name="id" value="{{ $i->id }}" hidden>
-                                                            <input type="text" name="name" class="form-control"
-                                                                placeholder="C1.x - Nama" aria-describedby="helpId"
-                                                                value="{{ $i->name }}" required>
-                                                            <small id="helpId" class="text-muted">Isi dengan format C1.x
-                                                                - Nama</small>
-                                                        </div>
-                                                    </div>
-                                                    <div class="modal-footer">
-                                                        <button type="button" class="btn btn-secondary"
-                                                            data-dismiss="modal">Close</button>
-                                                        <button type="submit" class="btn btn-primary">Save</button>
-                                                    </div>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </div>
-
-                                    {{-- HAPUS DATA --}}
-                                    <div class="modal fade" id="modelHapus{{ $i->id }}" tabindex="-1"
-                                        role="dialog" aria-labelledby="modelTitleId" aria-hidden="true">
-                                        <div class="modal-dialog" role="document">
-                                            <form action="/sub-kriteria/l2/hapus/{{ $i->id }}" method="post">
-                                                <div class="modal-content">
-                                                    <div class="modal-header">
-                                                        <h5 class="modal-title">Hapus Kriteria</h5>
-                                                        <button type="button" class="close" data-dismiss="modal"
-                                                            aria-label="Close">
-                                                            <span aria-hidden="true">&times;</span>
-                                                        </button>
-                                                    </div>
-                                                    <div class="modal-body">
-                                                        @csrf
-                                                        @method('delete')
-                                                        Apa kamu yakin akan menghapus data <b>{{ $i->name }}</b>
-                                                        penghapusan data bersifat permanet,
-                                                        dan mungkin akan mengakibatkan kerusakan pada sistem yang
-                                                        menggunakan data berelasi.
-                                                    </div>
-                                                    <div class="modal-footer">
-                                                        <button type="button" class="btn btn-secondary"
-                                                            data-dismiss="modal">Close</button>
-                                                        <button type="submit" class="btn btn-danger">Tetap Hapus
-                                                            !!!</button>
-                                                    </div>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </div>
                                 @endforeach
                             </tbody>
                         </table>
@@ -198,6 +118,88 @@
         </div>
     </div>
 
+    @foreach ($c as $i)
+        {{-- EDIT DATA --}}
+        <div class="modal fade" id="modelEdit{{ $i->id }}" tabindex="-1"
+            role="dialog" aria-labelledby="modelTitleId" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <form action="/sub-kriteria/l2/put/{{ $i->id }}" method="POST">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Edit Kriteria</h5>
+                            <button type="button" class="close" data-dismiss="modal"
+                                aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                        <div class="modal-body">
+                            @csrf
+                            @method('PUT')
+                            <div class="form-group">
+                                <label>Jenjang Pendidikan</label>
+                                <select class="form-control jnu" name="jenjang_id"
+                                    required>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Level 1</label>
+                                <input type="text" name="rollbackUrl"
+                                    value="{{ request()->url() }}" hidden>
+                                <select class="form-control l1u" name="l1_id" required>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="">Nama Level 2</label>
+                                <input name="id" value="{{ $i->id }}" hidden>
+                                <input type="text" name="name" class="form-control"
+                                    placeholder="C1.x - Nama" aria-describedby="helpId"
+                                    value="{{ $i->name }}" required>
+                                <small id="helpId" class="text-muted">Isi dengan format C1.x
+                                    - Nama</small>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary"
+                                data-dismiss="modal">Close</button>
+                            <button type="submit" class="btn btn-primary">Save</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- HAPUS DATA --}}
+        <div class="modal fade" id="modelHapus{{ $i->id }}" tabindex="-1"
+            role="dialog" aria-labelledby="modelTitleId" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <form action="/sub-kriteria/l2/hapus/{{ $i->id }}" method="post">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Hapus Kriteria</h5>
+                            <button type="button" class="close" data-dismiss="modal"
+                                aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                        <div class="modal-body">
+                            @csrf
+                            @method('delete')
+                            Apa kamu yakin akan menghapus data <b>{{ $i->name }}</b>
+                            penghapusan data bersifat permanet,
+                            dan mungkin akan mengakibatkan kerusakan pada sistem yang
+                            menggunakan data berelasi.
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary"
+                                data-dismiss="modal">Close</button>
+                            <button type="submit" class="btn btn-danger">Tetap Hapus
+                                !!!</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endforeach
 @endsection
 @section('script')
     <script>
@@ -214,7 +216,7 @@
                 cache: false,
                 success: function(msg) {
                     $("#jn").html(msg);
-                    $("#jnu").html(msg);
+                    $(".jnu").html(msg);
                 }
             });
 
@@ -231,15 +233,16 @@
                 });
             });
 
-            $("#jnu").change(function() {
-                var jenjang_id = $("#jnu").val();
+            $(".jnu").change(function() {
+                var $form = $(this).closest("form");
+                var jenjang_id = this.value;
                 $.ajax({
                     type: 'POST',
                     url: '{{ route('l1n') }}',
                     data: 'jenjang_id=' + jenjang_id,
                     cache: false,
                     success: function(msg) {
-                        $("#l1u").html(msg);
+                        $form.find(".l1u").html(msg);
                     }
                 });
             });

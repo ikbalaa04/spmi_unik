@@ -4,10 +4,10 @@
         <div class="col">
             <div class="card">
                 <div class="card-body">
-                    <h4 class="card-title">{{ $element->l1->name }}</h4>
-                    <p class="card-text">{{ $element->l2->name }}</p>
-                    <p class="card-text">{{ $element->l3->name }}</p>
-                    <p class="card-text">{{ $element->l4->name }}</p>
+                    <h4 class="card-title">{{ optional($element->l1)->name }}</h4>
+                    <p class="card-text">{{ optional($element->l2)->name }}</p>
+                    <p class="card-text">{{ optional($element->l3)->name }}</p>
+                    <p class="card-text">{{ optional($element->l4)->name }}</p>
                 </div>
             </div>
             <hr>
@@ -16,6 +16,15 @@
                     <h4 class="card-title">Unggah Berkas</h4>
                     @if (session()->has('pesan'))
                         {!! session()->get('pesan') !!}
+                    @endif
+                    @if ($errors->any())
+                        <div class="alert alert-danger" role="alert">
+                            <ul class="mb-0">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
                     @endif
                     <form action="/element/store-berkas" method="post" enctype="multipart/form-data">
                         @csrf
@@ -26,8 +35,9 @@
                         </div>
                         <div class="form-group">
                             <label>Berkas</label>
-                            <input type="file" class="form-control" name="file">
-                            <small id="helpId" class="text-muted">Upload Berkas</small>
+                            <input type="file" class="form-control" name="file" accept=".pdf,application/pdf">
+                            <small class="form-text text-muted">PDF, maksimal 10 MB.</small>
+
                         </div>
                         <hr>
                         <div class="form-group">
@@ -41,7 +51,7 @@
                                 @endforeach
                             @else
                                 <div class="form-group">
-                                    {!! $indikator->dec !!}
+                                    {!! optional($indikator)->dec !!}
                                     <hr>
                                     <label>Score Input Manual</label>
                                     <input type="text" class="form-control" name="score" required>

@@ -30,16 +30,18 @@
         Master Menu
     </div>
 
+    @if (Auth::user()->prodi_kode && Auth::user()->prodi_kode !== '-')
     <li class="nav-item">
-        <a class="nav-link" href="{{ route(Auth::user()->prodi_kode) }}">
+        <a class="nav-link" href="{{ route('prodi.show', Auth::user()->prodi_kode) }}">
             <i class="fa-solid fa-circle-check"></i>
             <span>Penilain & Diagram</span></a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" href="{{ route('element-' . Auth::user()->prodi_kode) }}">
+        <a class="nav-link" href="{{ route('element.show', Auth::user()->prodi_kode) }}">
             <i class="fa-brands fa-elementor"></i>
             <span>Element & Berkas</span></a>
     </li>
+    @endif
     <li class="nav-item">
         <a class="nav-link" href="{{ route('berkas') }}">
             <i class="fa-solid fa-magnifying-glass"></i>

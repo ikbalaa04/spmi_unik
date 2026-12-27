@@ -6,7 +6,7 @@
                 <div class="public-page-heading">
                     <span>Preview Dokumen</span>
                     <h2>{{ $b->file_name }}</h2>
-                    <p>{!! $b->dec ?: 'Detail dokumen pendukung mutu program studi.' !!}</p>
+                    <p>{{ strip_tags($b->dec ?? '') ?: 'Detail dokumen pendukung mutu program studi.' }}</p>
                 </div>
 
                 <div class="public-preview-card">
@@ -15,15 +15,22 @@
                             <h3>{{ $b->file_name }}</h3>
                             <p>Disusun oleh {{ optional($b->user)->name ?? 'Pengelola Dokumen' }}</p>
                         </div>
-                        <a href="{{ asset('document/' . $b->file) }}" target="_blank" class="public-file-link">
+                        @if ($b->prodi && auth()->check() && auth()->user()->can('view-prodi', $b->prodi))
+                        <a href="{{ route('berkas.file', $b) }}" target="_blank" class="public-file-link">
                             <i class="fa fa-download"></i>
                             <span>Unduh / Buka File</span>
                         </a>
+                        @elseif (auth()->guest())
+                            <a href="{{ route('login') }}" class="public-file-link">Masuk untuk membuka file</a>
+                        @endif
                     </div>
 
+                    @if ($b->prodi && auth()->check() && auth()->user()->can('view-prodi', $b->prodi))
                     <div class="public-preview-frame">
-                        <iframe src="{{ asset('document/' . $b->file) }}" allowfullscreen></iframe>
+                        <iframe src="{{ route('berkas.file', $b) }}" allowfullscreen></iframe>
                     </div>
+
+                    @endif
 
                     <div class="public-preview-meta">
                         <div>

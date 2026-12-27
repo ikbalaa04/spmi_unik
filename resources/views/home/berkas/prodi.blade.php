@@ -39,20 +39,20 @@
                                         </td>
                                         <td>
                                             <div class="public-element-content">
-                                                <strong>{{ $i->l1->name }}</strong>
+                                                <strong>{{ optional($i->l1)->name }}</strong>
 
                                                 @if ($i->l3_id == 0 && $i->l4_id == 0 && $i->l2_id != 0)
-                                                    <span>{{ $i->l2->name }}</span>
+                                                    <span>{{ optional($i->l2)->name }}</span>
                                                 @elseif($i->l4_id == 0 && $i->l3_id != 0)
-                                                    <span>{{ $i->l2->name }}</span>
-                                                    <span>{{ $i->l3->name }}</span>
+                                                    <span>{{ optional($i->l2)->name }}</span>
+                                                    <span>{{ optional($i->l3)->name }}</span>
                                                 @elseif($i->l4_id != 0)
-                                                    <span>{{ $i->l2->name }}</span>
-                                                    <span>{{ $i->l3->name }}</span>
-                                                    <span>{{ $i->l4->name }}</span>
+                                                    <span>{{ optional($i->l2)->name }}</span>
+                                                    <span>{{ optional($i->l3)->name }}</span>
+                                                    <span>{{ optional($i->l4)->name }}</span>
                                                 @endif
 
-                                                <div>{!! $i->indikator->dec !!}</div>
+                                                <div>{!! optional($i->indikator)->dec !!}</div>
                                             </div>
                                         </td>
                                         <td>

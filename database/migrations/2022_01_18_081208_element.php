@@ -19,7 +19,7 @@ class Element extends Migration
             $table->bigInteger('l2_id');
             $table->bigInteger('l3_id');
             $table->bigInteger('l4_id');
-            $table->string('key');
+            $table->string('key')->nullable();
         });
     }
 

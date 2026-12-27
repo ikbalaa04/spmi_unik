@@ -8,25 +8,25 @@ use Illuminate\Http\Request;
 
 class KriteriaController extends Controller
 {
-    public function index(Request $request)
+    public function index(Jenjang $jenjang)
     {
-        $kode = basename($request->path());
-        $j = Jenjang::where('kode', $kode)->first();
-        $c = L1::where('jenjang_id', $j->id)->orderBy('id', 'ASC')->get();
+        $c = L1::where('jenjang_id', $jenjang->id)->orderBy('id', 'ASC')->get();
 
         return view('kriteria.index', [
-            'j' => $j,
+            'j' => $jenjang,
             'c' => $c,
         ]);
     }
 
     public function store(Request $request)
     {
-        $url = $request->url;
-        L1::create([
-            'name' => $request->name,
-            'jenjang_id' => $request->jenjang,
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'jenjang' => 'required|integer|min:1|exists:jenjangs,id',
         ]);
+        $jenjang = Jenjang::findOrFail($data['jenjang']);
+        L1::create(['name' => $data['name'], 'jenjang_id' => $jenjang->id]);
+        $url = route('kriteria.show', $jenjang->kode);
         session()->flash('pesan', '<div class="alert alert-info alert-dismissible fade show" role="alert">
         <button type="button" class="close" data-dismiss="alert" aria-label="Close">
             <span aria-hidden="true">&times;</span>
@@ -51,9 +51,7 @@ class KriteriaController extends Controller
 
     public function put(L1 $l1, Request $request)
     {
-        $l1->update([
-            'name' => $request->name,
-        ]);
+        $l1->update($request->validate(['name' => 'required|string|max:255']));
 
         session()->flash('pesan', '<div class="alert alert-info alert-dismissible fade show" role="alert">
         <button type="button" class="close" data-dismiss="alert" aria-label="Close">
